@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FlyerMotion</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app">
+    <nav class="rail" id="rail" aria-label="Módulos">
+      <div class="rail-brand" id="brand-mark" title=""></div>
+      <div class="rail-items" id="rail-items"></div>
+      <div class="rail-spacer"></div>
+      <div class="rail-items" id="rail-bottom"></div>
+    </nav>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1 id="view-title">IA</h1>
+          <span class="phase-badge" id="view-phase"></span>
+        </div>
+        <button class="comp-chip" id="comp-chip" type="button" title="Actualizar composición activa">
+          <span class="comp-dot"></span><span id="comp-label">Sin composición</span>
+        </button>
+      </header>
+
+      <section class="view" id="view"></section>
+
+      <footer class="statusbar" id="statusbar">
+        <ol class="pipeline" id="pipeline">
+          <li data-step="thinking">Pensando</li>
+          <li data-step="applying">Aplicando</li>
+          <li data-step="done">Listo</li>
+        </ol>
+        <span class="status-msg" id="status-msg"></span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="js/lib/CSInterface.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/errors.js"></script>
+  <script src="js/mock.js"></script>
+  <script src="js/bridge.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/modules.js"></script>
+  <script src="js/views/placeholder.js"></script>
+  <script src="js/views/ia.js"></script>
+  <script src="js/views/animar.js"></script>
+  <script src="js/views/soporte.js"></script>
+  <script src="js/views/ajustes.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
