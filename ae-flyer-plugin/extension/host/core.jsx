@@ -8,7 +8,7 @@
  * Nota: los textos con tilde van como \uXXXX para no depender de la codificación del .jsx.
  */
 $.global.AEF = {
-    VERSION: "0.1.0",
+    VERSION: "0.1.1",
     config: { prefix: "FM" },
     actions: {}
 };

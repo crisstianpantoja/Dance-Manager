@@ -65,7 +65,8 @@ window.App = (function () {
         chip.classList.add(window.Bridge.inCEP ? "on" : "mock");
         chip.title = window.Bridge.inCEP ? "Composici\u00F3n activa" : "Vista previa: composici\u00F3n simulada";
       } else {
-        label.textContent = res.ok ? "Sin composici\u00F3n" : "Sin conexi\u00F3n";
+        label.textContent = res.ok ? "Sin composici\u00F3n" :
+          (res.error && res.error.code === "UNKNOWN_ACTION" ? "Recarga el motor (Ajustes)" : "Sin conexi\u00F3n");
         chip.title = res.ok ? "Abre una composici\u00F3n" : window.Errors.format(res.error);
       }
     }, function () { polling = false; });
