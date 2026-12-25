@@ -175,6 +175,23 @@ test("Precomp de lienzo completo con texto adentro: se mide el contenido y se de
   assert.deepStrictEqual(roles, ["title", "background"]);
 });
 
+test("Nombres típicos de PSD en inglés/español (Header, Footer, Textura, Model, Body...) y precomp de ajustes", () => {
+  const adj = makeComp({ names: [["Curves 1", AVLayer, {}], ["Levels 1", AVLayer, {}]] });
+  adj._list.forEach((l) => { l.adjustmentLayer = true; });
+  const comp = makeComp({ names: [
+    "Luces", "Textos", "Footer", "Header", "Logo Matiz", "Logo King", "elementos",
+    ["Adjustments copia", AVLayer, { source: adj, rect: { left: 0, top: 0, width: 1080, height: 1350 } }],
+    "Back Text", "Imagenes", "Textura luz", "textura K", "Body Title", "Model", "Alex foto", "Background",
+  ] });
+  const { call } = makeContext({ comp });
+  const roles = Object.fromEntries(call("ping").data.comp.layers.filter((l) => l.content).map((l) => [l.name, l.role]));
+  assert.deepStrictEqual(roles, {
+    Luces: "light", Textos: "info", Footer: "info", Header: "info", "Logo Matiz": "logo", "Logo King": "logo", elementos: "elements",
+    "Back Text": "elements", Imagenes: "photo", "Textura luz": "elements", "textura K": "elements", "Body Title": "info",
+    Model: "photo", "Alex foto": "photo", Background: "background",
+  });
+});
+
 /* ================= Animar ================= */
 
 test("Entrada Slide ↑ con stagger: 1 Undo Group, controles, menú desplegable con nombre correcto", () => {

@@ -8,7 +8,7 @@
  * Nota: los textos con tilde van como \uXXXX para no depender de la codificación del .jsx.
  */
 $.global.AEF = {
-    VERSION: "0.3.0",
+    VERSION: "0.3.1",
     config: { prefix: "FM" },
     actions: {}
 };
@@ -99,21 +99,32 @@ $.global.AEF = {
     // (ingl\u00E9s, plurales, entre corchetes): "[BACKGROUND]", "[DATE AN DTIME]", "Logo Letras"...
     var ROLE_RULES = [
         { re: /^(FONDO|BACKGROUND|BACK GROUND|BG)\b/, role: "background" },
-        { re: /^(FOTOS?|PHOTOS?)\s*\d*\b/, role: "photo" },
-        { re: /^(NOMBRE ARTISTA|ARTISTAS?|ARTISTS?|DJ)\b/, role: "artist" },
-        { re: /^(FECHAS?|DATES?|HORA|HORARIO)\b/, role: "date" },
-        { re: /^(DIRECCION|LOCATION|LUGAR|ADDRESS|UBICACION|SEDE)\b/, role: "address" },
-        { re: /^(ELEMENTOS?|ELEMENTS?|DECO)\b/, role: "elements" },
-        { re: /^(LUZ|LUCES|LIGHTS?)\b/, role: "light" },
-        { re: /^(TITULO|TITLE|MAIN TEXT|TEXTO PRINCIPAL)\b/, role: "title" },
+        { re: /^(ELEMENTOS?|ELEMENTS?|DECOS?|DECORACION|TEXTURAS?|TEXTURES?|BACK TEXT|TEXTO FONDO|GRAIN|GRANO|OVERLAYS?|PARTICULAS|PARTICLES|ADORNOS?|SHAPES?|FORMAS?)\b/, role: "elements" },
+        { re: /^(FOTOS?|PHOTOS?|IMAGEN|IMAGENES|IMAGES?|MODELOS?|MODELS?|PERSONAS?|PEOPLE|PERSON|CUTOUT|RECORTES?)\s*\d*\b/, role: "photo" },
+        { re: /^(NOMBRE ARTISTA|ARTISTAS?|ARTISTS?|DJS?|INVITADOS?|GUESTS?)\b/, role: "artist" },
+        { re: /^(FECHAS?|DATES?|HORA|HORARIO|DIA)\b/, role: "date" },
+        { re: /^(DIRECCION|LOCATION|LUGAR|ADDRESS|UBICACION|SEDE|VENUE)\b/, role: "address" },
+        { re: /^(LUZ|LUCES|LIGHTS?|GLOWS?|BRILLOS?|DESTELLOS?|FLARES?|RAYOS?|BOKEH)\b/, role: "light" },
+        { re: /^(TITULO|TITLE|MAIN TEXT|TEXTO PRINCIPAL|HEADLINE)\b/, role: "title" },
         { re: /^LOGOS?\b/, role: "logo" },
-        { re: /^(RESERVAS?|PRECIO|INFO|CONTACTO|TELEFONO)\b/, role: "info" }
+        { re: /^(RESERVAS?|PRECIOS?|PRICE|INFO|CONTACTO|TELEFONO|HEADER|ENCABEZADO|FOOTER|PIE|BODY|COPY|TEXTOS?|TEXTS?|LINE UP|LINEUP|NOMBRES)\b/, role: "info" }
     ];
+
+    // Si la primera palabra no dice nada, se busca la palabra clave en cualquier parte ("Alex foto").
+    var ROLE_RULES_ANY = [];
+    (function () {
+        for (var i = 0; i < ROLE_RULES.length; i++) {
+            ROLE_RULES_ANY.push({ re: new RegExp("(^|\\s)" + ROLE_RULES[i].re.source.substr(1)), role: ROLE_RULES[i].role });
+        }
+    }());
 
     AEF.detectRole = function (layerName) {
         var n = AEF.normalizeName(layerName), i;
         for (i = 0; i < ROLE_RULES.length; i++) {
             if (ROLE_RULES[i].re.test(n)) { return ROLE_RULES[i].role; }
+        }
+        for (i = 0; i < ROLE_RULES_ANY.length; i++) {
+            if (ROLE_RULES_ANY[i].re.test(n)) { return ROLE_RULES_ANY[i].role; }
         }
         return null;
     };
@@ -156,8 +167,22 @@ $.global.AEF = {
         if (layer instanceof CameraLayer || layer instanceof LightLayer) { return false; }
         if (layer.nullLayer || layer.adjustmentLayer || layer.guideLayer) { return false; }
         if (layer.hasVideo === false) { return false; }
+        if (onlyAdjustments(layer)) { return false; }
         return true;
     };
+
+    // Precomp que solo tiene capas de ajuste (t\u00EDpico de grupos "Adjustments" de un PSD): no es contenido.
+    function onlyAdjustments(layer) {
+        var src = layer.source, i, l, n = 0;
+        if (!src || !(src instanceof CompItem) || !src.numLayers) { return false; }
+        for (i = 1; i <= src.numLayers; i++) {
+            l = src.layer(i);
+            if (!l.enabled || l.guideLayer) { continue; }
+            if (!l.adjustmentLayer) { return false; }
+            n++;
+        }
+        return n > 0;
+    }
 
     function selectorRoles(sel) {
         var map = DSL.ROLE_SELECTORS;
