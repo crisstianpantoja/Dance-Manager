@@ -9,8 +9,8 @@ window.APP_CONFIG = {
   prefix: "FM",          // => controles "[FM] Pop: Intensidad". Solo letras/números, máx. 8.
   accent: "#FF2E7E",
   font: "Inter",
-  version: "0.2.1",
-  hostVersion: "0.2.1", // debe coincidir con AEF.VERSION en host/core.jsx
+  version: "0.2.2",
+  hostVersion: "0.2.2", // debe coincidir con AEF.VERSION en host/core.jsx
   language: "es"
 };
 

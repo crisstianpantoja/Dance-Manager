@@ -291,6 +291,7 @@
             AEF.ensureSlider(r.rig, cn(G_SHAKE, P_DUR), o.duration);
             g = G_SHAKE;
         } else {
+            if (!AEF.own(MOVE_MAP, o.move)) { AEF.fail("INVALID_PROGRAM", { errors: [{ field: "move", message: o.move }] }); }
             m = MOVE_MAP[o.move];
             g = moveGroup(nextMoveIndex(r.rig));
             AEF.ensureDropdown(r.rig, cn(g, "Tipo"), MOVE_ITEMS, m[0]);
@@ -310,8 +311,8 @@
         for (i = 0; i < layers.length; i++) {
             l = layers[i];
             n = l.name;
-            if (seen[n]) { warnings.push({ layer: n, code: "DUPLICATE_NAME" }); continue; }
-            seen[n] = true;
+            if (AEF.own(seen, "k" + n)) { warnings.push({ layer: n, code: "DUPLICATE_NAME" }); continue; }
+            seen["k" + n] = true;
             names.push(n);
             // Precomps: se encuadra lo que hay adentro, no el lienzo completo.
             cr = null;

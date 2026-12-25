@@ -8,7 +8,7 @@
  * Nota: los textos con tilde van como \uXXXX para no depender de la codificación del .jsx.
  */
 $.global.AEF = {
-    VERSION: "0.2.1",
+    VERSION: "0.2.2",
     config: { prefix: "FM" },
     actions: {}
 };
@@ -72,17 +72,22 @@ $.global.AEF = {
 
     /* ---------- Utilidades de texto ---------- */
 
-    var ACCENTS = {
-        "\u00C1": "A", "\u00C9": "E", "\u00CD": "I", "\u00D3": "O", "\u00DA": "U", "\u00DC": "U", "\u00D1": "N",
-        "\u00C0": "A", "\u00C8": "E", "\u00CC": "I", "\u00D2": "O", "\u00D9": "U", "\u00C7": "C"
-    };
+    // Tildes por posici\u00F3n en dos cadenas. NO usar un objeto {letra: reemplazo}: en ExtendScript los
+    // objetos responden a nombres de operador ("+", "-", "*"...) con funciones (sobrecarga de
+    // operadores), y una capa llamada "RESERVA - 314..." romp\u00EDa todo.
+    var ACC_FROM = "\u00C1\u00C9\u00CD\u00D3\u00DA\u00DC\u00D1\u00C0\u00C8\u00CC\u00D2\u00D9\u00C7";
+    var ACC_TO = "AEIOUUNAEIOUC";
+
+    // Busca una clave de texto libre (nombres de capa, valores de la IA) solo en las propias del objeto.
+    AEF.own = function (obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); };
 
     // "  Dirección  " -> "DIRECCION"
     AEF.normalizeName = function (s) {
-        var up = String(s).toUpperCase(), out = "", i, c;
+        var up = String(s).toUpperCase(), out = "", i, c, k;
         for (i = 0; i < up.length; i++) {
             c = up.charAt(i);
-            out += ACCENTS[c] || c;
+            k = ACC_FROM.indexOf(c);
+            out += k >= 0 ? ACC_TO.charAt(k) : c;
         }
         return out.replace(/[_\-\[\]\(\)\{\}]+/g, " ").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
     };

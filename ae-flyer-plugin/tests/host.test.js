@@ -91,6 +91,17 @@ test("selectores de rol: @fotos, @textos, @todas (sin cámaras, nulos ni capas d
   assert.throws(() => names(["fondo*"]), /LAYER_NOT_FOUND/);
 });
 
+test("Nombres con operadores (\"RESERVA..89 - 314\", \"A+B\", \"x*y\"): roles, Ordenar y Cortes funcionan", () => {
+  const comp = makeComp({ names: ["RESERVA..89 - 314 451 5708", "Promo 2x1 + cover", "a*b / c%", "[Artista]", "[BACKGROUND]"] });
+  const { ctx, call, run } = makeContext({ comp });
+  assert.strictEqual(ctx.AEF.normalizeName("Dirección - Sede"), "DIRECCION SEDE");
+  assert.strictEqual(ctx.AEF.detectRole("RESERVA..89 - 314 451 5708"), "info");
+  assert.ok(call("tool_sort").ok);
+  const r = run([{ type: "parallax" }, { type: "camera_cut", target: ["Artista", "RESERVA..89 - 314 451 5708"] }]);
+  assert.ok(r.ok, JSON.stringify(r.error));
+  assert.ok(call("ping").ok);
+});
+
 /* ================= Animar ================= */
 
 test("Entrada Slide ↑ con stagger: 1 Undo Group, controles, menú desplegable con nombre correcto", () => {

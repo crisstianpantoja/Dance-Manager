@@ -5,10 +5,10 @@
   - RequiredRuntime CSXS 9.0 => el mínimo que carga en AE 2021 (que trae CEP 10).
   Para renombrar el producto cambia Menu y, si quieres, los Id (ver README.md > "Identidad").
 -->
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.aeflyer.panel" ExtensionBundleVersion="0.2.1"
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.aeflyer.panel" ExtensionBundleVersion="0.2.2"
   ExtensionBundleName="FlyerMotion" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.aeflyer.panel.main" Version="0.2.1" />
+    <Extension Id="com.aeflyer.panel.main" Version="0.2.2" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>

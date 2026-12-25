@@ -182,9 +182,22 @@ const ES5_REMOVALS = `
   delete Array.prototype.forEach; delete Array.prototype.map; delete Array.prototype.filter;
   delete Array.prototype.indexOf; delete Array.prototype.lastIndexOf; delete Array.prototype.reduce;
   delete Array.prototype.some; delete Array.prototype.every; delete Array.prototype.find; delete Array.prototype.includes;
-  delete Object.keys; delete Object.create; delete Object.defineProperty; delete Array.isArray;
+  delete Object.keys; delete Object.create; delete Array.isArray;
   delete String.prototype.trim; delete Function.prototype.bind; delete Date.now;
   JSON = undefined;
+  // ExtendScript: los objetos responden a nombres de operador con funciones (sobrecarga de operadores).
+  // obj["-"], obj["+"]... no son undefined. Aquí, además, usarlas en una operación truena como en AE.
+  (function () {
+    var ops = ["+", "-", "*", "/", "%", "<", "<=", "==", "===", "~", "&", "|", "^", "<<", ">>", ">>>"];
+    for (var i = 0; i < ops.length; i++) {
+      (function (op) {
+        var fn = function () { return this; };
+        fn.valueOf = fn.toString = function () { throw new Error("Object of type Function found where a Number, Array, or Property is needed"); };
+        Object.defineProperty(Object.prototype, op, { value: fn, enumerable: false, configurable: true, writable: true });
+      }(ops[i]));
+    }
+  }());
+  delete Object.defineProperty;
 `;
 
 function makeContext({ comp, withComp = true, strict = true } = {}) {

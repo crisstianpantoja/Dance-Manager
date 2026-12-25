@@ -224,7 +224,7 @@
         AEF.ensureSlider(layer, cn(group, P_DELAY), o.delay);
         AEF.ensureSlider(layer, cn(group, P_DUR), o.duration);
         AEF.ensureSlider(layer, cn(group, P_INT), o.intensity);
-        AEF.ensureAngle(layer, cn(group, P_DIR), DIR_DEG[o.direction] || 0);
+        AEF.ensureAngle(layer, cn(group, P_DIR), (AEF.own(DIR_DEG, o.direction) ? DIR_DEG[o.direction] : 0));
         AEF.rebuildLayer(layer, warnings);
     };
 
