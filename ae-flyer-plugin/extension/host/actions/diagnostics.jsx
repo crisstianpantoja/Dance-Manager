@@ -48,4 +48,11 @@
         };
     });
 
+    // Versión liviana para refrescar el chip de composición cada pocos segundos.
+    AEF.register("comp_brief", function () {
+        var item = app.project ? app.project.activeItem : null;
+        if (!item || !(item instanceof CompItem)) { return { comp: null }; }
+        return { comp: { name: item.name, width: item.width, height: item.height, id: item.id } };
+    });
+
 }($.global.AEF));

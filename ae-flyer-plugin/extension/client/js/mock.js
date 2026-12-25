@@ -36,6 +36,7 @@ window.MockHost = (function () {
         }
       };
     },
+    comp_brief: function () { return { comp: { name: comp.name, width: comp.width, height: comp.height } }; },
     test_pop: function (a) {
       var applied = [];
       Object.keys(selected).forEach(function (idx, i) {

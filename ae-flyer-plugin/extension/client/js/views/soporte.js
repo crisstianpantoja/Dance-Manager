@@ -3,7 +3,8 @@ window.Views.register("soporte", function (el) {
   var esc = window.UI.esc;
   var ROLE_LABEL = {
     background: "Fondo", photo: "Foto", artist: "Artista", date: "Fecha",
-    address: "Direcci\u00F3n", elements: "Elementos", light: "Luz"
+    address: "Direcci\u00F3n", elements: "Elementos", light: "Luz",
+    title: "T\u00EDtulo", logo: "Logo", info: "Info"
   };
   var EXPECTED = ["background", "photo", "artist", "date", "address", "elements", "light"];
 

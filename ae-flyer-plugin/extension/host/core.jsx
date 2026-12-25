@@ -83,19 +83,24 @@ $.global.AEF = {
             c = up.charAt(i);
             out += ACCENTS[c] || c;
         }
-        return out.replace(/[_\-]+/g, " ").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+        return out.replace(/[_\-\[\]\(\)\{\}]+/g, " ").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
     };
 
     /* ---------- Roles de capa del flyer ---------- */
 
+    // Acepta los nombres del flujo (FONDO, FOTO 01...) y los habituales en PSD reales
+    // (ingl\u00E9s, plurales, entre corchetes): "[BACKGROUND]", "[DATE AN DTIME]", "Logo Letras"...
     var ROLE_RULES = [
-        { re: /^FONDO\b/, role: "background" },
-        { re: /^FOTO\s*\d*\b/, role: "photo" },
-        { re: /^(NOMBRE ARTISTA|ARTISTA)\b/, role: "artist" },
-        { re: /^FECHA\b/, role: "date" },
-        { re: /^DIRECCION\b/, role: "address" },
-        { re: /^ELEMENTOS?\b/, role: "elements" },
-        { re: /^(LUZ|LUCES)\b/, role: "light" }
+        { re: /^(FONDO|BACKGROUND|BACK GROUND|BG)\b/, role: "background" },
+        { re: /^(FOTOS?|PHOTOS?)\s*\d*\b/, role: "photo" },
+        { re: /^(NOMBRE ARTISTA|ARTISTAS?|ARTISTS?|DJ)\b/, role: "artist" },
+        { re: /^(FECHAS?|DATES?|HORA|HORARIO)\b/, role: "date" },
+        { re: /^(DIRECCION|LOCATION|LUGAR|ADDRESS|UBICACION|SEDE)\b/, role: "address" },
+        { re: /^(ELEMENTOS?|ELEMENTS?|DECO)\b/, role: "elements" },
+        { re: /^(LUZ|LUCES|LIGHTS?)\b/, role: "light" },
+        { re: /^(TITULO|TITLE|MAIN TEXT|TEXTO PRINCIPAL)\b/, role: "title" },
+        { re: /^LOGOS?\b/, role: "logo" },
+        { re: /^(RESERVAS?|PRECIO|INFO|CONTACTO|TELEFONO)\b/, role: "info" }
     ];
 
     AEF.detectRole = function (layerName) {

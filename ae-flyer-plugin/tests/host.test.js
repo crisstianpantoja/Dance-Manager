@@ -105,6 +105,21 @@ test("ping detecta los roles del PSD (sin importar tildes)", () => {
   });
 });
 
+test("roles con nombres reales de PSD: corchetes, inglés, plurales", () => {
+  const { ctx } = makeContext();
+  const cases = {
+    "[BACKGROUND]": "background", "[Artista]": "artist", "[DATE AN DTIME]": "date", "[LOCATION]": "address",
+    "[MAIN TEXT]": "title", "Fechas": "date", "Logo Letras SLD": "logo", "RESERVA..89 - 314 451 5708": "info",
+    "Photo 3": "photo", "[Back Text]": null, "Coupon 3": null,
+  };
+  for (const [name, role] of Object.entries(cases)) assert.strictEqual(ctx.AEF.detectRole(name), role, name);
+});
+
+test("comp_brief: liviano, con y sin composición", () => {
+  assert.deepStrictEqual(makeContext({ withComp: false }).call("comp_brief").data, { comp: null });
+  assert.strictEqual(makeContext().call("comp_brief").data.comp.name, "Flyer");
+});
+
 test("test_pop sin composición => NO_COMP", () => {
   assert.strictEqual(makeContext({ withComp: false }).call("test_pop").error.code, "NO_COMP");
 });

@@ -45,13 +45,22 @@ window.App = (function () {
     window.Views.get(m.id)(view, m);
   }
 
+  var lastCompKey = null, polling = false;
+
+  // Pregunta liviana (sin recorrer capas): se llama al enfocar, al hacer clic y cada 2 s.
   function refreshComp() {
+    if (polling) { return Promise.resolve(); }
+    polling = true;
     var chip = document.getElementById("comp-chip");
     var label = document.getElementById("comp-label");
-    return window.Bridge.call("ping", {}).then(function (res) {
+    return window.Bridge.call("comp_brief", {}).then(function (res) {
+      polling = false;
+      var c = res.ok ? res.data.comp : null;
+      var key = res.ok ? (c ? c.name + "|" + c.width + "|" + c.height : "none") : "error";
+      if (key === lastCompKey) { return; }
+      lastCompKey = key;
       chip.classList.remove("on", "mock");
-      if (res.ok && res.data.comp) {
-        var c = res.data.comp;
+      if (c) {
         label.textContent = c.name + " \u00B7 " + c.width + "\u00D7" + c.height;
         chip.classList.add(window.Bridge.inCEP ? "on" : "mock");
         chip.title = window.Bridge.inCEP ? "Composici\u00F3n activa" : "Vista previa: composici\u00F3n simulada";
@@ -59,7 +68,7 @@ window.App = (function () {
         label.textContent = res.ok ? "Sin composici\u00F3n" : "Sin conexi\u00F3n";
         chip.title = res.ok ? "Abre una composici\u00F3n" : window.Errors.format(res.error);
       }
-    });
+    }, function () { polling = false; });
   }
 
   function start() {
@@ -78,6 +87,7 @@ window.App = (function () {
         window.UI.toast("", "Vista previa", "Est\u00E1s viendo el panel fuera de After Effects (datos simulados).");
       }
       refreshComp();
+      setInterval(function () { if (!document.hidden) { refreshComp(); } }, 2000);
     });
   }
 
