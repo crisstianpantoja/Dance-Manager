@@ -37,10 +37,18 @@ En la Fase 1 cada animación crea **Expression Controls (Slider)** con nombre `[
 
 **Límite de ExtendScript:** no puede crear pseudo-efectos agrupados en tiempo de ejecución. Un pseudo-efecto necesita un `.ffx` hecho de antemano (o editar `PresetEffects.xml`, que no sirve para distribuir).
 
-**Propuesta para la Fase 2:**
+**Decisión de la Fase 2:**
 
-1. Por defecto, sliders con prefijo. Funcionan en AE 2021+ sin instalar nada.
-2. Como mejora, un `.ffx` por tipo de animación con su pseudo-efecto agrupado, por ejemplo "[FM] Animación" con Entrada, Intensidad, Duración y Retraso. Se aplica con `layer.applyPreset(File)` y las expresiones lo leen igual. Los `.ffx` se construyen una vez y viajan dentro del plugin.
+1. Sliders, ángulos (Dirección) y **Dropdown Menu Control** (Tipo) con prefijo. Funcionan en AE 2021+ sin instalar nada. El dropdown se configura con `setPropertyParameters`; AE le resetea el nombre después, así que el motor lo renombra. Si falla, cae a un slider con el mismo nombre (1 = Fade … 5 = Bounce).
+2. Un `.ffx` con pseudo-efecto agrupado sigue siendo una mejora posible más adelante; las expresiones no cambiarían.
+
+## Motor DSL (Fase 2)
+
+- `shared/dsl.js` (ES3) define las acciones, sus parámetros con tipo, rango y valor por defecto, sinónimos en español y selectores de rol (`@fotos`, `@textos`, `@todas`, `@seleccion`…). El mismo archivo lo usan el panel, el motor (`$.evalFile`) y el backend de la Fase 4, así que la IA y los botones hablan el mismo idioma.
+- `run_program` valida, resuelve **todas** las capas antes de tocar nada (si falta una, no se aplica nada) y ejecuta todo en un solo Undo Group. Las acciones de fases futuras se omiten y se informan.
+- Cada capa tiene un solo juego de expresiones por propiedad que combina sus grupos (Entrada, Salida, Wiggle, Parallax). Se regeneran completas en cada cambio y llevan la marca `// [AEF]`; una expresión sin esa marca es del usuario y nunca se pisa.
+- **Parallax sin saltos:** con cámara a distancia `D` y una capa en `z`, se escala y se desplaza respecto al centro por `(D + z) / D`. Con la cámara quieta, el flyer se ve idéntico; al moverla, cada capa se mueve según su profundidad.
+- **Rig de cámara:** nulo 3D `[FM] Rig cámara` + cámara de un nodo emparentada. Movimientos (`Cam N`), Shake y Cortes son grupos de controles en el rig. Los cortes leen `sourceRectAtTime` + `toWorld` de cada capa objetivo, así que siguen a la capa si la mueves.
 
 ## Otros límites de ExtendScript y alternativas (fases futuras)
 

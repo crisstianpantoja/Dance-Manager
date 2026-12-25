@@ -8,7 +8,7 @@
  * Nota: los textos con tilde van como \uXXXX para no depender de la codificación del .jsx.
  */
 $.global.AEF = {
-    VERSION: "0.1.1",
+    VERSION: "0.2.0",
     config: { prefix: "FM" },
     actions: {}
 };
@@ -138,28 +138,66 @@ $.global.AEF = {
         return false;
     }
 
+    // Capas que el plugin crea (rig y c\u00E1mara): nunca se animan como contenido.
+    AEF.isOwnLayer = function (layer) {
+        return layer.name === AEF.rigName() || layer.name === AEF.cameraName();
+    };
+
+    // Capas "de contenido" para @todas: con imagen, sin c\u00E1maras, luces, nulos, ajuste ni gu\u00EDas.
+    AEF.isContentLayer = function (layer) {
+        if (AEF.isOwnLayer(layer)) { return false; }
+        if (layer instanceof CameraLayer || layer instanceof LightLayer) { return false; }
+        if (layer.nullLayer || layer.adjustmentLayer || layer.guideLayer) { return false; }
+        if (layer.hasVideo === false) { return false; }
+        return true;
+    };
+
+    function selectorRoles(sel) {
+        var map = DSL.ROLE_SELECTORS;
+        return Object.prototype.hasOwnProperty.call(map, sel) ? map[sel] : null;
+    }
+
+    function inList(list, v) {
+        for (var i = 0; i < list.length; i++) { if (list[i] === v) { return true; } }
+        return false;
+    }
+
     /*
      * targets: undefined / [] => capas seleccionadas.
-     *          [ "FECHA", "FOTO*", 3 ] => por nombre (sin tildes ni mayúsculas), comodín o índice (1 = arriba).
-     * Devuelve las capas en orden de la línea de tiempo, sin duplicados.
+     *          [ "FECHA", "FOTO*", 3, "@fotos", "@textos", "@todas", "@seleccion" ]
+     *          por nombre (sin tildes ni may\u00FAsculas), comod\u00EDn, \u00EDndice (1 = arriba) o rol.
+     * Devuelve las capas en orden de la l\u00EDnea de tiempo, sin duplicados.
      */
     AEF.resolveLayers = function (comp, targets) {
-        var result = [], seen = {}, missing = [], i, j, t, found, layer, norm;
+        var result = [], seen = {}, missing = [], i, j, t, found, layer, norm, roles, sel;
 
         function add(l) {
             if (!seen[l.index]) { seen[l.index] = true; result.push(l); }
         }
+        function addSelection() {
+            var s = comp.selectedLayers, k;
+            if (!s || !s.length) { AEF.fail("NO_SELECTION"); }
+            for (k = 0; k < s.length; k++) { add(s[k]); }
+        }
 
         if (!targets || !targets.length) {
-            var sel = comp.selectedLayers;
-            if (!sel || !sel.length) { AEF.fail("NO_SELECTION"); }
-            for (i = 0; i < sel.length; i++) { add(sel[i]); }
+            addSelection();
         } else {
             for (i = 0; i < targets.length; i++) {
                 t = targets[i];
                 found = false;
                 if (typeof t === "number") {
                     if (t >= 1 && t <= comp.numLayers) { add(comp.layer(t)); found = true; }
+                } else if (String(t).charAt(0) === "@") {
+                    roles = selectorRoles(String(t).toLowerCase());
+                    if (roles === "selected") { addSelection(); found = true; }
+                    else if (roles) {
+                        for (j = 1; j <= comp.numLayers; j++) {
+                            layer = comp.layer(j);
+                            if (!AEF.isContentLayer(layer)) { continue; }
+                            if (roles === "all" || inList(roles, AEF.detectRole(layer.name))) { add(layer); found = true; }
+                        }
+                    }
                 } else {
                     norm = AEF.normalizeName(t);
                     for (j = 1; j <= comp.numLayers; j++) {
@@ -174,6 +212,13 @@ $.global.AEF = {
 
         result.sort(function (a, b) { return a.index - b.index; });
         return result;
+    };
+
+    AEF.findLayer = function (comp, name) {
+        for (var i = 1; i <= comp.numLayers; i++) {
+            if (comp.layer(i).name === name) { return comp.layer(i); }
+        }
+        return null;
     };
 
     /* ---------- Controles editables [PREFIJO] ---------- */
@@ -209,10 +254,101 @@ $.global.AEF = {
         return name;
     };
 
+    function ensureNamed(layer, matchName, name) {
+        var fx = AEF.findEffect(layer, name);
+        if (!fx) {
+            fx = effectsOf(layer).addProperty(matchName);
+            fx.name = name;
+        }
+        return fx;
+    }
+
+    AEF.ensureAngle = function (layer, name, deg) {
+        ensureNamed(layer, "ADBE Angle Control", name).property(1).setValue(deg);
+        return name;
+    };
+
+    AEF.ensureCheckbox = function (layer, name, on) {
+        ensureNamed(layer, "ADBE Checkbox Control", name).property(1).setValue(on ? 1 : 0);
+        return name;
+    };
+
+    // Efecto real (no control) con nombre propio, p. ej. Desenfoque gaussiano "[FM] Desenfoque".
+    AEF.ensureEffect = function (layer, matchName, name) {
+        ensureNamed(layer, matchName, name);
+        return name;
+    };
+
+    /*
+     * Men\u00FA desplegable (Dropdown Menu Control) con las opciones dadas; index empieza en 1.
+     * setPropertyParameters invalida la referencia y resetea el nombre (bug conocido de AE),
+     * por eso se recupera el efecto desde la propiedad devuelta y se renombra despu\u00E9s.
+     * Si algo falla, cae a un Slider con el mismo nombre: la expresi\u00F3n lee igual effect(n)(1).
+     */
+    AEF.ensureDropdown = function (layer, name, items, index) {
+        var fx = AEF.findEffect(layer, name), created, p;
+        if (!fx) {
+            try {
+                created = effectsOf(layer).addProperty("ADBE Dropdown Control");
+                p = created.property(1).setPropertyParameters(items);
+                fx = p.propertyGroup(1);
+                fx.name = name;
+            } catch (e) {
+                try { if (created) { created.remove(); } } catch (e2) { /* ya inv\u00E1lido */ }
+                fx = AEF.findEffect(layer, name);
+                if (!fx) {
+                    fx = effectsOf(layer).addProperty("ADBE Slider Control");
+                    fx.name = name;
+                }
+            }
+        }
+        fx.property(1).setValue(index);
+        return name;
+    };
+
+    // Borra los efectos cuyo nombre empieza con el texto dado (p. ej. "[FM] Entrada: ").
+    AEF.removeEffectsStartingWith = function (layer, start) {
+        var fx = effectsOf(layer), i, removed = 0;
+        if (!fx) { return 0; }
+        for (i = fx.numProperties; i >= 1; i--) {
+            if (fx.property(i).name.indexOf(start) === 0) { fx.property(i).remove(); removed++; }
+        }
+        return removed;
+    };
+
     AEF.transformProp = function (layer, matchName) {
         var tr = layer.property("ADBE Transform Group");
         return tr ? tr.property(matchName) : null;
     };
+
+    /* ---------- Expresiones generadas ---------- */
+
+    AEF.EXPR_MARK = "// [AEF]";
+
+    // Nuestras expresiones empiezan con la marca; las del Pop de la Fase 1 tambi\u00E9n cuentan como nuestras.
+    AEF.isOwnExpression = function (text) {
+        return text.indexOf(AEF.EXPR_MARK) === 0 || /^\/\/ \[[A-Za-z0-9]+\] Pop/.test(text);
+    };
+
+    /*
+     * Escribe (o limpia, si code es "") la expresi\u00F3n de una propiedad.
+     * Nunca pisa una expresi\u00F3n escrita por el usuario: la deja y avisa.
+     */
+    AEF.writeExpression = function (prop, code, layerName, warnings) {
+        if (!prop) { return false; }
+        var current = prop.expression || "";
+        if (current !== "" && !AEF.isOwnExpression(current)) {
+            if (code !== "") { warnings.push({ layer: layerName, code: "EXPRESSION_CONFLICT", property: prop.name }); }
+            return false;
+        }
+        if (current === code) { return true; }
+        prop.expression = code;
+        return true;
+    };
+
+    // Nombres de las capas que crea el plugin.
+    AEF.rigName = function () { return "[" + AEF.config.prefix + "] Rig c\u00E1mara"; };
+    AEF.cameraName = function () { return "[" + AEF.config.prefix + "] C\u00E1mara"; };
 
     // Valida y normaliza números que llegan del panel / IA.
     AEF.num = function (v, def, min, max) {

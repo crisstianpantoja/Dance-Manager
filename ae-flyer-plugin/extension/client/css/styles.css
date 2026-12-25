@@ -393,3 +393,70 @@ select.input {
 .toast.ok { border-left-color: var(--ok); }
 .toast b { display: block; margin-bottom: 2px; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Fase 2: controles de módulos ---------- */
+
+.seg { display: flex; padding: 3px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); }
+.seg button {
+  flex: 1 1 0; height: 28px; border: 0; border-radius: 7px; background: transparent;
+  color: var(--muted); font-weight: 600; cursor: pointer;
+}
+.seg button.active { background: var(--surface-3); color: var(--text); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); grid-gap: 6px; margin-bottom: 10px; }
+.tile {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 58px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 9px;
+  background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; text-align: center;
+}
+.tile:hover { color: var(--text); border-color: var(--surface-3); }
+.tile.active { border-color: var(--accent-line); background: var(--accent-soft); color: var(--text); }
+.tile .glyph { display: block; margin-bottom: 4px; font-size: 16px; line-height: 1; color: var(--text); }
+.tile.active .glyph { color: var(--accent); }
+
+/* Mini vista previa animada del preset al pasar el mouse */
+.tile .glyph { transition: transform 0.25s, opacity 0.25s, filter 0.25s; }
+.tile:hover .glyph.fx-fade { opacity: 0.25; }
+.tile:hover .glyph.fx-slide { transform: translateY(-5px); }
+.tile:hover .glyph.fx-scale { transform: scale(0.6); }
+.tile:hover .glyph.fx-blur { filter: blur(2px); }
+.tile:hover .glyph.fx-bounce { transform: scale(1.35); }
+
+.dpad { display: grid; grid-template-columns: repeat(4, 1fr); grid-gap: 6px; margin-bottom: 10px; }
+.dpad button {
+  height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2);
+  color: var(--muted); font-size: 14px; cursor: pointer;
+}
+.dpad button.active { border-color: var(--accent-line); background: var(--accent-soft); color: var(--text); }
+.dpad.disabled { opacity: 0.35; pointer-events: none; }
+
+.check { display: flex; align-items: center; margin: 8px 0; color: var(--text); cursor: pointer; }
+.check input { width: 14px; height: 14px; margin: 0 8px 0 0; accent-color: var(--accent); }
+
+input.text {
+  width: 100%; height: 30px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); user-select: text; outline: none;
+}
+input.text:focus { border-color: var(--accent-line); }
+.hint { margin: 4px 0 8px; color: var(--faint); font-size: 10.5px; }
+
+.btn.danger { border-color: rgba(255, 90, 95, 0.4); background: rgba(255, 90, 95, 0.08); color: #ff8a8d; }
+.btn.danger:hover { background: rgba(255, 90, 95, 0.16); }
+
+.tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); grid-gap: 8px; }
+.tool {
+  display: flex; flex-direction: column; align-items: flex-start; padding: 10px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; cursor: pointer;
+}
+.tool:hover { border-color: var(--accent-line); }
+.tool b { font-size: 12px; margin-bottom: 3px; }
+.tool span { color: var(--muted); font-size: 10.5px; line-height: 1.35; }
+.tool:disabled { opacity: 0.5; cursor: wait; }
+
+.depth-row { display: flex; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.depth-row:last-child { border-bottom: 0; }
+.depth-row .name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.depth-bar { position: relative; flex: 0 0 90px; height: 6px; margin-left: 8px; border-radius: 6px; background: var(--surface-3); }
+.depth-bar i { position: absolute; top: -2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--accent); }
+
+.result-list li.skip::before { background: var(--faint); }

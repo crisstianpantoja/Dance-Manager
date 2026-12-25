@@ -38,7 +38,7 @@ window.App = (function () {
       items[i].classList.toggle("active", items[i].getAttribute("data-id") === m.id);
     }
     document.getElementById("view-title").textContent = m.label;
-    document.getElementById("view-phase").textContent = m.phase > 1 ? "Fase " + m.phase : "";
+    document.getElementById("view-phase").textContent = m.phase > 1 && !window.Views.has(m.id) ? "Fase " + m.phase : "";
     var view = document.getElementById("view");
     view.scrollTop = 0;
     view.innerHTML = "";

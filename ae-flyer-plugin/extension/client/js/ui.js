@@ -64,7 +64,22 @@ window.UI = (function () {
     });
   }
 
-  return { init: init, esc: esc, setState: setState, toast: toast, run: run };
+  /*
+   * Ejecuta un programa DSL: lo valida aquí con el mismo validador del motor
+   * (errores claros sin ir a AE) y luego lo manda a run_program.
+   */
+  function runProgram(actions, label) {
+    var v = window.DSL.validate({ version: 1, actions: actions });
+    if (!v.ok) {
+      var msg = window.Errors.format({ code: "INVALID_PROGRAM", details: { errors: v.errors } });
+      setState("error", msg);
+      toast("error", "No se pudo aplicar", msg);
+      return Promise.resolve({ ok: false });
+    }
+    return run({ action: "run_program", args: { program: v.program }, label: label });
+  }
+
+  return { init: init, esc: esc, setState: setState, toast: toast, run: run, runProgram: runProgram };
 })();
 
 /* Estado compartido mínimo (historial de resultados para el panel "Resultado"). */
@@ -107,22 +122,66 @@ window.Kit = (function () {
   function val(id) { return parseFloat(document.getElementById(id).value); }
 
   function resultsHTML(results) {
-    if (!results.length) { return '<p class="empty">A\u00FAn no se ha aplicado nada.</p>'; }
+    if (!results.length) { return '<p class="empty">Aún no se ha aplicado nada.</p>'; }
     var html = '<ul class="result-list">';
-    results.slice(0, 8).forEach(function (r) {
-      var d = r.data;
-      var time = r.at.toTimeString().substr(0, 8);
-      html += "<li>" + esc(d.summary || d.action) + " <small>\u00B7 " + time + "</small>";
-      (d.applied || []).forEach(function (a) {
-        html += '<br><small>' + esc(a.layer) + (typeof a.start === "number" ? " \u2014 inicia en " + a.start.toFixed(2) + " s" : "") + "</small>";
+    results.slice(0, 10).forEach(function (r) {
+      var d = r.data, time = r.at.toTimeString().substr(0, 8);
+      var steps = d.results && d.results.length ? d.results : [{ summary: d.summary, applied: d.applied, warnings: d.warnings }];
+      steps.forEach(function (s, i) {
+        html += "<li>" + esc(s.summary || d.action) + (i === 0 ? " <small>\u00B7 " + time + "</small>" : "") + "</li>";
+        (s.warnings || []).forEach(function (w) {
+          html += '<li class="warn"><small>' + esc(window.Errors.warning(w)) + "</small></li>";
+        });
       });
-      html += "</li>";
-      (d.warnings || []).forEach(function (w) {
-        html += '<li class="warn">' + esc(w.layer) + " <small>\u00B7 omitida (" + esc(w.code) + ")</small></li>";
+      (d.skipped || []).forEach(function (sk) {
+        html += '<li class="skip"><small>' + esc(sk.label) + " \u00B7 llega en la Fase " + sk.phase + "</small></li>";
       });
     });
     return html + "</ul>";
   }
 
-  return { slider: slider, bindSliders: bindSliders, val: val, resultsHTML: resultsHTML };
+  // Tarjeta "Resultado" que se actualiza sola.
+  function resultsCard(el) {
+    var box = document.createElement("div");
+    box.className = "card";
+    box.innerHTML = '<h2>Resultado</h2><div class="results-body"></div>';
+    el.appendChild(box);
+    var body = box.querySelector(".results-body");
+    function paint() { if (document.body.contains(body)) { body.innerHTML = resultsHTML(window.Store.results); } }
+    paint();
+    window.Store.onResults(paint);
+  }
+
+  // Mosaicos seleccionables: items [{ id, label, glyph, fx }]; onPick(id)
+  function tiles(id, items, selected) {
+    return '<div class="tiles" id="' + id + '">' + items.map(function (t) {
+      return '<button type="button" class="tile' + (t.id === selected ? " active" : "") + '" data-id="' + t.id + '">' +
+        '<span class="glyph ' + (t.fx ? "fx-" + t.fx : "") + '">' + t.glyph + "</span>" + esc(t.label) + "</button>";
+    }).join("") + "</div>";
+  }
+
+  function bindPick(root, selector, onPick) {
+    root.querySelector(selector).addEventListener("click", function (e) {
+      var b = e.target.closest("[data-id]");
+      if (!b) { return; }
+      var all = b.parentNode.querySelectorAll("[data-id]");
+      for (var i = 0; i < all.length; i++) { all[i].classList.toggle("active", all[i] === b); }
+      onPick(b.getAttribute("data-id"));
+    });
+  }
+
+  function check(id, label, on) {
+    return '<label class="check"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + ">" + esc(label) + "</label>";
+  }
+
+  // Botón que se bloquea mientras corre la acción.
+  function busy(btn, promise) {
+    btn.disabled = true;
+    return promise.then(function (r) { btn.disabled = false; return r; }, function (e) { btn.disabled = false; throw e; });
+  }
+
+  return {
+    slider: slider, bindSliders: bindSliders, val: val, resultsHTML: resultsHTML, resultsCard: resultsCard,
+    tiles: tiles, bindPick: bindPick, check: check, busy: busy
+  };
 })();

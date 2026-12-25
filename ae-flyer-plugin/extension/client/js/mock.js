@@ -37,18 +37,52 @@ window.MockHost = (function () {
       };
     },
     comp_brief: function () { return { comp: { name: comp.name, width: comp.width, height: comp.height } }; },
-    test_pop: function (a) {
-      var applied = [];
-      Object.keys(selected).forEach(function (idx, i) {
-        applied.push({ layer: comp.layers[idx - 1][0], index: +idx, start: comp.time + i * a.stagger });
+    // Corre el programa con el mismo validador del motor y devuelve resúmenes realistas.
+    run_program: function (a) {
+      var v = window.DSL.validate(a.program);
+      if (!v.ok) { throw { code: "INVALID_PROGRAM", details: { errors: v.errors } }; }
+      var results = [], skipped = [];
+      v.program.actions.forEach(function (act) {
+        var spec = window.DSL.ACTIONS[act.type];
+        if (spec.phase > 2) { skipped.push({ type: act.type, label: spec.label, phase: spec.phase }); return; }
+        var names = spec.target === "none" ? [] : pick(act.target);
+        if (spec.target === "layers" && !names.length) { throw { code: act.target ? "LAYER_NOT_FOUND" : "NO_SELECTION", details: { missing: act.target } }; }
+        var warnings = act.type === "camera_move" ? [{ code: "AUTO_3D", count: comp.layers.length }] : [];
+        results.push({
+          type: act.type, warnings: warnings,
+          summary: window.DSL.describe(act) + (names.length ? " \u2014 " + names.join(", ") : ""),
+          applied: names.map(function (n) { return { layer: n }; })
+        });
       });
-      if (!applied.length) { throw { code: "NO_SELECTION" }; }
-      return {
-        action: "test_pop", summary: "Pop de entrada en " + applied.length + " capa(s)",
-        applied: applied, warnings: [], params: a
-      };
-    }
+      if (!results.length) { throw { code: "NOT_IMPLEMENTED", details: { skipped: skipped } }; }
+      return { action: "run_program", summary: results.map(function (r) { return r.summary; }).join(" \u00B7 "), results: results, skipped: skipped };
+    },
+    camera_remove: function () { return { action: "camera_remove", summary: "C\u00E1mara y parallax quitados (9 capas a 2D)", results: [] }; }
   };
+
+  ["tool_center", "tool_sort", "tool_precompose", "tool_null", "tool_separate", "tool_remove"].forEach(function (t) {
+    actions[t] = function () {
+      var names = pick(null);
+      if (!names.length && t !== "tool_sort") { throw { code: "NO_SELECTION" }; }
+      return { action: t, summary: t.replace("tool_", "Herramienta: ") + " (" + names.join(", ") + ")", results: [] };
+    };
+  });
+
+  // Resuelve target como el motor (selección, @rol o nombre).
+  function pick(target) {
+    if (!target) { return Object.keys(selected).map(function (i) { return comp.layers[i - 1][0]; }); }
+    var out = [];
+    target.forEach(function (t) {
+      var sel = window.DSL.ROLE_SELECTORS[String(t).toLowerCase()];
+      comp.layers.forEach(function (l, i) {
+        var r = role(l[0]);
+        var hit = sel === "all" || (sel === "selected" && selected[i + 1]) ||
+          (sel && typeof sel === "object" && sel.indexOf(r) !== -1) || (!sel && l[0].toUpperCase() === String(t).toUpperCase());
+        if (hit && out.indexOf(l[0]) === -1) { out.push(l[0]); }
+      });
+    });
+    return out;
+  }
 
   function call(action, args) {
     return new Promise(function (resolve) {

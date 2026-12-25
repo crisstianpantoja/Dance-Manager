@@ -46,6 +46,7 @@ window.Views = (function () {
   var registry = {};
   return {
     register: function (id, render) { registry[id] = render; },
-    get: function (id) { return registry[id] || registry.__placeholder; }
+    get: function (id) { return registry[id] || registry.__placeholder; },
+    has: function (id) { return !!registry[id]; }
   };
 })();

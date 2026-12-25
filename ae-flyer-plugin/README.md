@@ -9,7 +9,7 @@ Panel CEP para After Effects 2021 o superior (Windows y Mac). Anima flyers de ev
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 | Estructura, panel con barra lateral, motor ExtendScript, acción de prueba | ✅ |
-| 2 | Motor DSL, Animar, Parallax, Cámara con controles `[FM]` | pendiente |
+| 2 | Motor DSL, Herramientas, Animar, Parallax, Cámara con controles `[FM]` | ✅ (esperando prueba en AE) |
 | 3 | Transiciones (10 presets) y Curvas | pendiente |
 | 4 | Backend, IA, "Decidir por mí" con visión, biblioteca de prompts | pendiente |
 | 5 | Paths | pendiente |
@@ -23,6 +23,7 @@ ae-flyer-plugin/
 ├─ extension/                 ← carpeta que se instala en AE (bundle CEP)
 │  ├─ CSXS/manifest.xml       ← host AEFT [18.0,99.9] = AE 2021+
 │  ├─ .debug                  ← DevTools en http://localhost:8088
+│  ├─ shared/dsl.js           ← DSL: acciones, parámetros, validador (panel, motor y backend)
 │  ├─ client/                 ← panel HTML/CSS/JS (Chromium 74+: sin ?. ni ??)
 │  │  ├─ index.html
 │  │  ├─ css/styles.css
@@ -37,7 +38,8 @@ ae-flyer-plugin/
 │     ├─ index.jsx            ← carga todo (y se puede recargar en caliente)
 │     ├─ core.jsx             ← AEF.call, Undo Group, capas por nombre, controles
 │     ├─ lib/json.jsx
-│     └─ actions/             ← acciones probadas (la IA solo podrá elegir entre estas)
+│     ├─ engine/              ← layer_fx (entradas/salidas/wiggle), camera (rig, parallax, cortes), program (run_program)
+│     └─ actions/             ← diagnóstico y herramientas
 ├─ scripts/                   ← instalación de desarrollo Win/Mac
 ├─ tests/host.test.js         ← pruebas del motor con un AE simulado (node)
 └─ docs/ARQUITECTURA.md       ← decisiones (CEP vs UXP) y límites de ExtendScript
@@ -85,28 +87,9 @@ El script activa `PlayerDebugMode` (permite extensiones sin firmar en CSXS 9 a 1
    - la lista de capas, con etiqueta de rol en FONDO, FOTO 01…, NOMBRE ARTISTA, FECHA, DIRECCIÓN, ELEMENTOS y LUZ;
    - un aviso con los roles que falten, si alguno no está.
 
-### 5. Prueba la acción del motor (Pop de entrada)
+### 5. Prueba la Fase 2
 
-1. Selecciona 2 o 3 capas (por ejemplo FECHA y NOMBRE ARTISTA).
-2. Pon el playhead en 1 s.
-3. Ve a **Animar**, deja los valores por defecto y pulsa **Aplicar a capas seleccionadas**.
-4. Comprueba en el panel:
-   - la barra de abajo pasa por **Aplicando → Listo**;
-   - **Resultado** lista las capas y el segundo en que inicia cada una (con stagger de 0.08 s).
-5. Comprueba en AE:
-   - con la capa seleccionada, pulsa **E**. Debe tener `[FM] Pop: Inicio`, `Retraso`, `Duración` e `Intensidad`;
-   - pulsa **EE**. Escala y Opacidad tienen expresión y no hay keyframes;
-   - reproduce desde el segundo 0. Las capas aparecen desde el segundo 1 con rebote;
-   - mueve el slider **Intensidad** a 80 y **Duración** a 1.5 en Controles de efectos. La animación cambia sin tocar keyframes.
-6. Pulsa **Ctrl+Z** (Win) o **Cmd+Z** (Mac) **una sola vez**. Debe desaparecer todo; el historial muestra `[FM] Pop de entrada`.
-
-### 6. Prueba los errores
-
-| Haz esto | Debe decir |
-|---|---|
-| Crea un proyecto nuevo vacío (Archivo → Nuevo → Nuevo proyecto) y pulsa Aplicar | "No hay una composición activa…" |
-| Abre la composición sin capas seleccionadas y pulsa Aplicar | "No hay capas seleccionadas…" |
-| Selecciona solo una cámara y pulsa Aplicar | "Ninguna de las capas seleccionadas se puede animar…" |
+Ver **Probar la Fase 2** más abajo.
 
 ### Si algo falla
 
@@ -116,6 +99,24 @@ El script activa `PlayerDebugMode` (permite extensiones sin firmar en CSXS 9 a 1
 - **Cambiaste un `.jsx`.** Ve a **Ajustes → Recargar motor ExtendScript**. No hace falta reiniciar AE.
 
 Para desinstalar: `scripts\uninstall-dev.ps1` o `bash scripts/uninstall-dev.sh`.
+
+## Probar la Fase 2
+
+Todo nace en el playhead, es **un solo Ctrl+Z** y queda editable con controles `[FM] …` en **Controles de efectos** (sin keyframes).
+
+1. **Animar → Entrada.** Selecciona 2–3 textos, playhead en 1 s, elige **Slide ↑** y pulsa **Aplicar entrada**. Entran desde abajo, una tras otra. Con la capa seleccionada pulsa **E**: verás `[FM] Entrada: Tipo` (menú desplegable), `Inicio`, `Retraso`, `Duración`, `Intensidad`, `Dirección`. Cambia **Tipo** a *Bounce* en el menú: la animación cambia sin volver al panel.
+2. **Animar → Salida.** Playhead en 6 s, misma selección, **Salida · Fade**. Entrada y salida conviven en la capa.
+3. **Parallax.** Pulsa **Aplicar parallax y crear cámara**. Aparecen `[FM] Cámara` y `[FM] Rig cámara` arriba; las capas pasan a 3D **y el flyer se ve idéntico** en el cuadro actual.
+4. **Cámara.** Playhead en 0, **Dolly in**, 3 s. Reproduce: el fondo se mueve menos que los textos. Prueba también **Shake** y **Órbita**.
+5. **Cortes.** Playhead en 4 s, capas `@fotos` (o nombres separados por coma), **Aplicar cortes**. La cámara encuadra cada foto y vuelve al plano general.
+6. **Herramientas.** Prueba **Ordenar capas**, **Centrar**, **Nulo controlador**, **Separar dimensiones** (la animación sigue igual) y **Quitar animaciones**.
+7. **Cámara → Quitar cámara y parallax.** Se borra el rig, las capas vuelven a 2D y las entradas se conservan.
+
+| Haz esto | Debe decir |
+|---|---|
+| Animar sin capas seleccionadas | "No hay capas seleccionadas…" |
+| Cortes con una capa que no existe (ej. `LOGO2`) | "No encontré “LOGO2”…" (y no toca nada) |
+| Una capa con expresión propia en Opacidad | La deja intacta y avisa en Resultado |
 
 ## Vista previa sin After Effects
 
@@ -127,7 +128,7 @@ Abre `extension/client/index.html` en Chrome. El panel usa una composición simu
 cd ae-flyer-plugin && npm test
 ```
 
-Cargan los `.jsx` en Node con un After Effects simulado. Cubren errores, búsqueda de capas por nombre (sin tildes, `FOTO` → `FOTO 01…`), Undo Group único, controles `[FM]`, el polyfill JSON de ES3 y la curva de la expresión.
+Cargan los `.jsx` en Node con un After Effects simulado. Corren en un entorno ES3 estricto (sin `forEach`, `indexOf`, `JSON`…, como ExtendScript) y **evalúan las expresiones generadas en el tiempo**: que el slide termine exacto, que el parallax no cambie el encuadre con la cámara quieta, que los cortes centren cada foto, que separar dimensiones no altere el movimiento, etc.
 
 ## Identidad (cambiar nombre, prefijo, color y fuente)
 
