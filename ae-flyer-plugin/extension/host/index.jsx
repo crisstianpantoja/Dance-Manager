@@ -9,6 +9,7 @@
         hostDir.parent.fsName + "/shared/dsl.js",   // DSL compartido con el panel y el backend
         hostDir.fsName + "/lib/json.jsx",
         hostDir.fsName + "/core.jsx",
+        hostDir.fsName + "/engine/roles.jsx",
         hostDir.fsName + "/engine/layer_fx.jsx",
         hostDir.fsName + "/engine/camera.jsx",
         hostDir.fsName + "/engine/program.jsx",

@@ -460,3 +460,21 @@ input.text:focus { border-color: var(--accent-line); }
 .depth-bar i { position: absolute; top: -2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--accent); }
 
 .result-list li.skip::before { background: var(--faint); }
+
+/* ---------- Capas y roles ---------- */
+.card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.card-head h2 { margin: 0; }
+.btn.small { height: 24px; padding: 0 9px; font-size: 11px; }
+.role-select {
+  flex: 0 0 104px; height: 24px; margin-left: 6px; padding: 0 4px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--bg); color: var(--text); font: inherit; font-size: 11px;
+}
+.role-select:focus { border-color: var(--accent-line); outline: none; }
+.tag.src-auto { background: rgba(143, 211, 255, 0.12); color: #8fd3ff; }
+.tag.src-name { background: var(--surface-3); color: var(--muted); }
+.tag.src-manual { background: var(--accent-soft); color: var(--text); }
+.depth-row .tag { margin-left: 6px; white-space: nowrap; }
+.role-row { flex-wrap: wrap; }
+.role-row .name { flex: 1 1 110px; min-width: 110px; padding: 2px 0; }
+.role-ctrl { display: flex; align-items: center; margin-left: auto; }
+.role-ctrl .depth-bar { flex-basis: 60px; }

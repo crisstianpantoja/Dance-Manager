@@ -1,6 +1,12 @@
 # El PSD óptimo para FlyerMotion
 
-Si el PSD viene bien armado, el plugin reconoce cada capa sola (fondo, fotos, textos…), el parallax la pone a la profundidad correcta y la cámara encuadra bien. Plantillas listas en `plantillas/`:
+**El plugin funciona con cualquier PSD.** Reconoce el rol de cada capa (fondo, foto, título, fecha…) en este orden:
+
+1. **Manual:** lo que elijas en **Capas y roles** (Parallax o Herramientas). Se guarda en el proyecto, sin renombrar.
+2. **Por nombre:** si el nombre lo dice (`FOTO 01`, `[BACKGROUND]`, `Fechas`…).
+3. **Automático:** por el contenido. La capa grande de más abajo es el fondo; modo Trama/Añadir es luz; los bloques anchos y bajos son texto (el más grande, el título); los recortes medianos son fotos; lo pequeño en las esquinas, logo; el resto, elementos.
+
+Esta guía es para que todo salga bien a la primera, sin corregir nada. Plantillas listas en `plantillas/`:
 
 | Archivo | Para |
 |---|---|
@@ -16,9 +22,9 @@ Si el PSD viene bien armado, el plugin reconoce cada capa sola (fondo, fotos, te
 - **RGB, 8 bits, sRGB.**
 - **Zona segura:** deja los textos a un 8 % de los bordes. En 9:16, entre el 7 % y el 80 % del alto: arriba y abajo los tapa la interfaz de la app.
 
-## 2. Nombres de capa (cópialos tal cual)
+## 2. Nombres de capa (opcional, pero lo más preciso)
 
-El plugin lee **la primera palabra** del nombre. Puedes agregar detalle después: `FOTO 01 Alex`, `FECHA sábado`.
+Sin estos nombres el plugin adivina por el contenido; con ellos acierta siempre. Lee **la primera palabra** del nombre. Puedes agregar detalle después: `FOTO 01 Alex`, `FECHA sábado`.
 
 | Rol | Nombre | También acepta | Profundidad en Parallax |
 |---|---|---|---|

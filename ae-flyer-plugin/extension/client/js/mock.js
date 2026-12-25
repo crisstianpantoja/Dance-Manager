@@ -8,7 +8,7 @@ window.MockHost = (function () {
     width: 1080, height: 1350, fps: 30, duration: 15, time: 1.5,
     layers: [
       ["LUZ", "av"], ["NOMBRE ARTISTA", "av"], ["FECHA", "av"], ["DIRECCI\u00D3N", "av"],
-      ["ELEMENTOS", "av"], ["FOTO 01", "av"], ["FOTO 02", "av"], ["FOTO 03", "av"], ["FONDO", "av"]
+      ["Capa 12 copia", "av"], ["FOTO 01", "av"], ["FOTO 02", "av"], ["FOTO 03", "av"], ["FONDO", "av"]
     ]
   };
   var ROLES = [
@@ -16,6 +16,13 @@ window.MockHost = (function () {
     [/^FECHA/, "date"], [/^DIRECCI(O|\u00D3)N/, "address"], [/^ELEMENTO/, "elements"], [/^(LUZ|LUCES)/, "light"]
   ];
   var selected = { 2: true, 3: true };
+  var manual = {};
+  // Como el motor: manual > nombre > automático (aquí, un ejemplo fijo para las capas sin nombre conocido).
+  function roleOf(i) {
+    if (manual[i]) { return { role: manual[i], source: "manual" }; }
+    var byName = role(comp.layers[i - 1][0]);
+    return byName ? { role: byName, source: "name" } : { role: "elements", source: "auto" };
+  }
 
   function role(name) {
     for (var i = 0; i < ROLES.length; i++) { if (ROLES[i][0].test(name)) { return ROLES[i][1]; } }
@@ -31,10 +38,16 @@ window.MockHost = (function () {
         comp: {
           name: comp.name, width: comp.width, height: comp.height, fps: comp.fps, duration: comp.duration, time: comp.time,
           layers: comp.layers.map(function (l, i) {
-            return { index: i + 1, name: l[0], type: l[1], role: role(l[0]), threeD: false, selected: !!selected[i + 1] };
+            var r = roleOf(i + 1);
+            return { index: i + 1, name: l[0], type: l[1], role: r.role, roleSource: r.source, content: true, own: false, threeD: false, selected: !!selected[i + 1] };
           })
         }
       };
+    },
+    set_role: function (a) {
+      if (a.role) { manual[a.index] = a.role; } else { delete manual[a.index]; }
+      var r = roleOf(a.index);
+      return { action: "set_role", summary: comp.layers[a.index - 1][0] + " \u2192 " + r.role, results: [] };
     },
     comp_brief: function () { return { comp: { name: comp.name, width: comp.width, height: comp.height } }; },
     // Corre el programa con el mismo validador del motor y devuelve resúmenes realistas.

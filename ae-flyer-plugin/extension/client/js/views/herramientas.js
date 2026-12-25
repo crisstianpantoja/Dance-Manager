@@ -13,12 +13,13 @@ window.Views.register("herramientas", function (el) {
   el.innerHTML = '<div class="tools" id="tl-grid">' + TOOLS.map(function (t) {
     return '<button type="button" class="tool" data-id="' + t.id + '"><b>' + esc(t.label) + "</b><span>" + esc(t.desc) + "</span></button>";
   }).join("") + "</div><div style=\"height:12px\"></div>";
+  var roles = K.rolesCard(el);
   K.resultsCard(el);
 
   el.querySelector("#tl-grid").addEventListener("click", function (e) {
     var b = e.target.closest("[data-id]");
     if (!b || b.disabled) { return; }
     var t = TOOLS.filter(function (x) { return x.id === b.getAttribute("data-id"); })[0];
-    K.busy(b, window.UI.run({ action: t.id, label: t.label }));
+    K.busy(b, window.UI.run({ action: t.id, label: t.label })).then(roles.reload);
   });
 });

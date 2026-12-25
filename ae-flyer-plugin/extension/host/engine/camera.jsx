@@ -247,7 +247,7 @@
         if (!AEF.findEffect(rig, cn(G_PLX, "Margen"))) { AEF.ensureSlider(rig, cn(G_PLX, "Margen"), 0); }
         for (i = 0; i < list.length; i++) {
             list[i].threeDLayer = true;
-            AEF.setParallaxLevel(list[i], DSL.depthForRole(AEF.detectRole(list[i].name)), warnings);
+            AEF.setParallaxLevel(list[i], DSL.depthForRole(AEF.layerRole(list[i]).role), warnings);
         }
         warnings.push({ layer: "", code: "AUTO_3D", count: list.length });
         return list.length;
@@ -263,7 +263,7 @@
         for (i = 0; i < layers.length; i++) {
             l = layers[i];
             if (!AEF.isContentLayer(l)) { warnings.push({ layer: l.name, code: "NOT_CONTENT" }); continue; }
-            role = AEF.detectRole(l.name);
+            role = AEF.layerRole(l).role;
             level = DSL.depthForRole(role);
             if (role === "photo") { level += 0.06 * (photo % 3); photo++; }   // fotos en planos ligeramente distintos
             if (l.parent) { warnings.push({ layer: l.name, code: "PARENTED" }); }

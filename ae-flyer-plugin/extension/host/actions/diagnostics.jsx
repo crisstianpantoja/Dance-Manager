@@ -7,13 +7,18 @@
     function compInfo(comp) {
         var layers = [], i, l, selected = {}, sel = comp.selectedLayers;
         for (i = 0; i < sel.length; i++) { selected[sel[i].index] = true; }
+        var roles = AEF.compRoles(comp), r;
         for (i = 1; i <= comp.numLayers; i++) {
             l = comp.layer(i);
+            r = roles[i] || { role: null, source: "name" };
             layers.push({
                 index: l.index,
                 name: l.name,
                 type: AEF.layerType(l),
-                role: AEF.detectRole(l.name),
+                role: r.role,
+                roleSource: r.source,
+                own: AEF.isOwnLayer(l),
+                content: AEF.isContentLayer(l),
                 threeD: !!l.threeDLayer,
                 selected: !!selected[l.index]
             });

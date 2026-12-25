@@ -16,9 +16,9 @@ Panel CEP para After Effects 2021 o superior (Windows y Mac). Anima flyers de ev
 | 6 | Texto, Assets, Sonidos | pendiente |
 | 7 | Licencias, pagos, .zxp e instaladores | pendiente |
 
-## Prepara tu PSD
+## Tu PSD
 
-Usa las plantillas de `plantillas/` (4:5 y 9:16) y sigue [docs/PSD_OPTIMO.md](docs/PSD_OPTIMO.md): nombres de capa, orden y qué aplanar antes de importar.
+Funciona con cualquier PSD: el rol de cada capa sale del nombre o, si no lo dice, del contenido, y se corrige a mano en **Capas y roles** (Parallax o Herramientas). Para que salga perfecto a la primera, usa las plantillas de `plantillas/` (4:5 y 9:16) y [docs/PSD_OPTIMO.md](docs/PSD_OPTIMO.md).
 
 ## Estructura
 

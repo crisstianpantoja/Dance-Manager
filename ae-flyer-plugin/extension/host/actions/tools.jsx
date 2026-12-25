@@ -65,7 +65,7 @@
             var items = [], i, l, role, rank, locked = [], applied = [];
             for (i = 1; i <= comp.numLayers; i++) {
                 l = comp.layer(i);
-                role = AEF.detectRole(l.name);
+                role = AEF.layerRole(l).role;
                 rank = AEF.isOwnLayer(l) || l instanceof CameraLayer ? 0 : (role && AEF.own(RANK, role) ? RANK[role] : 9);
                 items.push({ layer: l, rank: rank, sub: role === "photo" ? photoNumber(l.name) : 0, orig: i });
             }

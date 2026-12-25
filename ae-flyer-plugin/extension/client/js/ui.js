@@ -180,7 +180,69 @@ window.Kit = (function () {
     return promise.then(function (r) { btn.disabled = false; return r; }, function (e) { btn.disabled = false; throw e; });
   }
 
+  /*
+   * Tarjeta "Capas y roles": lo que el plugin entiende de cada capa (por nombre, automático o
+   * elegido a mano) con un menú para corregirlo. Funciona con cualquier PSD.
+   * opts.depth: muestra la barra de profundidad de Parallax.
+   */
+  var ROLE_LABEL = {
+    background: "Fondo", photo: "Foto", artist: "Artista", date: "Fecha", address: "Dirección",
+    elements: "Elementos", light: "Luz", title: "Título", logo: "Logo", info: "Info"
+  };
+  var ROLE_ORDER = ["background", "photo", "title", "artist", "date", "address", "info", "logo", "elements", "light"];
+  var SOURCE_LABEL = { name: "por nombre", auto: "auto", manual: "manual" };
+
+  function rolesCard(el, opts) {
+    opts = opts || {};
+    var esc = window.UI.esc;
+    var box = document.createElement("div");
+    box.className = "card";
+    box.innerHTML = '<div class="card-head"><h2>Capas y roles</h2><button type="button" class="btn small" data-act="refresh">Actualizar</button></div>' +
+      '<p class="hint">Detecto el rol de cada capa por su nombre o, si no lo dice, por su contenido (tamaño, forma, posición, modo de fusión). Si algo no cuadra, cámbialo aquí: no hace falta renombrar.</p>' +
+      '<div class="roles-body"><p class="empty">Cargando capas…</p></div>';
+    el.appendChild(box);
+    var body = box.querySelector(".roles-body");
+
+    function row(l) {
+      var opt = '<option value="">' + (l.roleSource === "manual" ? "Automático" : "Auto: " + (ROLE_LABEL[l.role] || "—")) + "</option>";
+      ROLE_ORDER.forEach(function (r) {
+        opt += '<option value="' + r + '"' + (l.roleSource === "manual" && l.role === r ? " selected" : "") + ">" + ROLE_LABEL[r] + "</option>";
+      });
+      var depth = "";
+      if (opts.depth) {
+        var lv = window.DSL.depthForRole(l.role), left = Math.round((lv + 0.5) / 1.5 * 100);
+        depth = '<span class="depth-bar" title="' + (lv > 0 ? "atrás" : "adelante") + '"><i style="left:' + left + '%"></i></span>';
+      }
+      return '<div class="depth-row role-row"><span class="name" title="' + esc(l.name) + '">' + esc(l.name) + "</span>" +
+        '<span class="role-ctrl"><span class="tag src-' + l.roleSource + '">' + (SOURCE_LABEL[l.roleSource] || "") + "</span>" +
+        '<select class="role-select" data-index="' + l.index + '">' + opt + "</select>" + depth + "</span></div>";
+    }
+
+    function load() {
+      window.Bridge.call("ping", {}).then(function (res) {
+        if (!document.body.contains(body)) { return; }
+        if (!res.ok) { body.innerHTML = '<p class="empty">' + esc(window.Errors.format(res.error)) + "</p>"; return; }
+        if (!res.data.comp) { body.innerHTML = '<p class="empty">Abre una composición para ver sus capas.</p>'; return; }
+        var rows = res.data.comp.layers.filter(function (l) { return l.content !== false && !l.own; });
+        body.innerHTML = rows.length ? rows.map(row).join("") + (opts.depth ? '<p class="hint">← adelante · atrás →</p>' : "")
+          : '<p class="empty">No hay capas de contenido.</p>';
+      });
+    }
+
+    box.querySelector('[data-act="refresh"]').addEventListener("click", load);
+    body.addEventListener("change", function (e) {
+      var sel = e.target;
+      if (!sel.classList.contains("role-select")) { return; }
+      sel.disabled = true;
+      window.UI.run({ action: "set_role", args: { index: +sel.getAttribute("data-index"), role: sel.value || null }, label: "Rol de capa", quiet: true })
+        .then(load, load);
+    });
+    load();
+    return { reload: load };
+  }
+
   return {
+    rolesCard: rolesCard, ROLE_LABEL: ROLE_LABEL,
     slider: slider, bindSliders: bindSliders, val: val, resultsHTML: resultsHTML, resultsCard: resultsCard,
     tiles: tiles, bindPick: bindPick, check: check, busy: busy
   };

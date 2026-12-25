@@ -76,6 +76,9 @@ class Parade extends Group {
 
 /* ---------- Capas ---------- */
 
+const BlendingMode = { NORMAL: 5212, SCREEN: 5220, ADD: 5221, OVERLAY: 5228, MULTIPLY: 5216, SOFT_LIGHT: 5229 };
+let compIds = 1;
+
 class CompItem {}
 class AVLayer {
   constructor(comp, name, opts = {}) {
@@ -85,6 +88,7 @@ class AVLayer {
     this.hasVideo = true; this.enabled = true; this.locked = false; this._parent = null; this.comment = "";
     this.rect = opts.rect || { left: 0, top: 0, width: 400, height: 300 };
     this.source = opts.source || null;   // CompItem si es una precomp
+    this.blendingMode = opts.blend || BlendingMode.NORMAL;
     const t = new Group("Transform", "ADBE Transform Group", this);
     const pos = opts.position || [comp.width / 2, comp.height / 2];
     t.add(new Prop("Anchor Point", "ADBE Anchor Point", [this.rect.left + this.rect.width / 2, this.rect.top + this.rect.height / 2, 0]));
@@ -143,7 +147,7 @@ class ShapeLayer extends AVLayer {}
 
 function makeComp({ names, width = 1080, height = 1350, duration = 15, time = 2 } = {}) {
   const comp = Object.assign(new CompItem(), {
-    name: "Flyer", width, height, frameRate: 30, frameDuration: 1 / 30, duration, time,
+    id: compIds++, name: "Flyer", width, height, frameRate: 30, frameDuration: 1 / 30, duration, time,
     workAreaStart: 3, workAreaDuration: 4, _list: [], _selected: [],
   });
   Object.defineProperty(comp, "numLayers", { get() { return comp._list.length; } });
@@ -212,6 +216,7 @@ function makeContext({ comp, withComp = true, strict = true } = {}) {
     },
     CompItem, AVLayer, CameraLayer, LightLayer, TextLayer, ShapeLayer,
     AutoOrientType: { NO_AUTO_ORIENT: "NO_AUTO_ORIENT" },
+    BlendingMode,
     File: function (p) {
       const fsName = path.resolve(p);
       return { fsName, get parent() { return new ctx.File(path.dirname(fsName)); } };
@@ -319,4 +324,4 @@ function cameraView(comp, t) {
   };
 }
 
-module.exports = { makeComp, makeContext, evalProp, evalTransform, cameraView, layerProxy, AVLayer, CameraLayer, TextLayer, LightLayer, tp, EXT };
+module.exports = { BlendingMode, makeComp, makeContext, evalProp, evalTransform, cameraView, layerProxy, AVLayer, CameraLayer, TextLayer, LightLayer, tp, EXT };

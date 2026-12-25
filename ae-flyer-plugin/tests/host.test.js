@@ -102,6 +102,79 @@ test("Nombres con operadores (\"RESERVA..89 - 314\", \"A+B\", \"x*y\"): roles, O
   assert.ok(call("ping").ok);
 });
 
+/* ================= Roles para cualquier PSD ================= */
+
+// Un PSD "cualquiera": nombres genéricos, sin seguir ninguna convención (1080x1350).
+const GENERIC = () => makeComp({ names: [
+  ["Capa 9", AVLayer, { blend: M.BlendingMode.SCREEN, position: [540, 700], rect: { left: 0, top: 0, width: 700, height: 700 } }],
+  ["Capa 8", AVLayer, { position: [880, 130], rect: { left: 0, top: 0, width: 330, height: 120 } }],        // texto angosto arriba a la derecha
+  ["Capa 7", AVLayer, { position: [140, 90], rect: { left: 0, top: 0, width: 160, height: 90 } }],         // logo en la esquina
+  ["Capa 6", AVLayer, { position: [540, 1000], rect: { left: 0, top: 0, width: 900, height: 220 } }],      // texto grande
+  ["Capa 5", AVLayer, { position: [540, 1180], rect: { left: 0, top: 0, width: 700, height: 70 } }],       // texto pequeño abajo
+  ["Capa 4", AVLayer, { blend: M.BlendingMode.OVERLAY, position: [540, 675], rect: { left: 0, top: 0, width: 1080, height: 1350 } }],
+  ["Capa 3", AVLayer, { position: [520, 560], rect: { left: 0, top: 0, width: 560, height: 760 } }],       // persona
+  ["Capa 2", AVLayer, { position: [860, 640], rect: { left: 0, top: 0, width: 300, height: 420 } }],       // otra persona
+  ["Capa 1", AVLayer, { position: [540, 675], rect: { left: 0, top: 0, width: 1200, height: 1500 } }],     // fondo
+] });
+
+test("PSD sin nombres: detecta fondo, fotos, título, fecha, info, logo, luz y elementos por el contenido", () => {
+  const comp = GENERIC();
+  const { call } = makeContext({ comp });
+  const layers = call("ping").data.comp.layers;
+  const roles = Object.fromEntries(layers.map((l) => [l.name, l.role + "/" + l.roleSource]));
+  assert.deepStrictEqual(roles, {
+    "Capa 9": "light/auto", "Capa 8": "date/auto", "Capa 7": "logo/auto", "Capa 6": "title/auto", "Capa 5": "info/auto",
+    "Capa 4": "elements/auto", "Capa 3": "photo/auto", "Capa 2": "photo/auto", "Capa 1": "background/auto",
+  });
+});
+
+test("PSD sin nombres: @fotos, @textos, Parallax y Ordenar usan los roles detectados", () => {
+  const comp = GENERIC();
+  const { ctx, run, call } = makeContext({ comp });
+  const names = (t) => Array.from(ctx.AEF.resolveLayers(comp, t)).map((l) => l.name);
+  assert.deepStrictEqual(names(["@fotos"]), ["Capa 3", "Capa 2"]);
+  assert.deepStrictEqual(names(["@textos"]), ["Capa 8", "Capa 6", "Capa 5"]);
+  const r = run([{ type: "parallax" }]);
+  const lv = Object.fromEntries(r.data.results[0].applied.map((a) => [a.layer, a.level]));
+  assert.strictEqual(lv["Capa 1"], 1);
+  assert.ok(lv["Capa 6"] < 0 && lv["Capa 3"] > 0);
+  assert.ok(call("tool_sort").ok);
+  const order = comp._list.filter((l) => /^Capa/.test(l.name)).map((l) => l.name);
+  assert.strictEqual(order[0], "Capa 9");
+  assert.strictEqual(order[order.length - 1], "Capa 1");
+});
+
+test("El nombre manda sobre lo automático, y lo manual sobre todo (se guarda en el comentario)", () => {
+  const comp = makeComp({ names: [
+    ["FOTO 01", AVLayer, { rect: { left: 0, top: 0, width: 900, height: 120 } }],   // forma de texto, pero se llama FOTO
+    ["Capa 3", AVLayer, { position: [520, 560], rect: { left: 0, top: 0, width: 560, height: 760 } }],
+    ["Capa 1", AVLayer, { rect: { left: 0, top: 0, width: 1080, height: 1350 } }],
+  ] });
+  const { call } = makeContext({ comp });
+  const role = (n) => call("ping").data.comp.layers.find((l) => l.name === n);
+  assert.strictEqual(role("FOTO 01").role, "photo");
+  comp._list[1].comment = "nota del diseñador";
+  const r = call("set_role", { index: 2, role: "artist" });
+  assert.ok(r.ok, JSON.stringify(r.error));
+  assert.deepStrictEqual([role("Capa 3").role, role("Capa 3").roleSource], ["artist", "manual"]);
+  assert.ok(comp._list[1].comment.startsWith("nota del diseñador AEF{"), "conserva el comentario");
+  call("set_role", { index: 2, role: null });   // volver a automático
+  assert.deepStrictEqual([role("Capa 3").role, role("Capa 3").roleSource], ["photo", "auto"]);
+  assert.strictEqual(comp._list[1].comment, "nota del diseñador");
+  assert.strictEqual(call("set_role", { index: 2, role: "gato" }).error.code, "INVALID_PROGRAM");
+});
+
+test("Precomp de lienzo completo con texto adentro: se mide el contenido y se detecta como texto", () => {
+  const inner = makeComp({ names: [["t", AVLayer, { position: [540, 1000], rect: { left: 0, top: 0, width: 900, height: 200 } }]] });
+  const comp = makeComp({ names: [
+    ["Grupo 2", AVLayer, { source: inner, rect: { left: 0, top: 0, width: 1080, height: 1350 } }],
+    ["Grupo 1", AVLayer, { rect: { left: 0, top: 0, width: 1080, height: 1350 } }],
+  ] });
+  const { call } = makeContext({ comp });
+  const roles = call("ping").data.comp.layers.map((l) => l.role);
+  assert.deepStrictEqual(roles, ["title", "background"]);
+});
+
 /* ================= Animar ================= */
 
 test("Entrada Slide ↑ con stagger: 1 Undo Group, controles, menú desplegable con nombre correcto", () => {

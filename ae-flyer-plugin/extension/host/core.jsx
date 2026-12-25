@@ -8,7 +8,7 @@
  * Nota: los textos con tilde van como \uXXXX para no depender de la codificación del .jsx.
  */
 $.global.AEF = {
-    VERSION: "0.2.2",
+    VERSION: "0.3.0",
     config: { prefix: "FM" },
     actions: {}
 };
@@ -28,6 +28,7 @@ $.global.AEF = {
 
     AEF.call = function (name, argsJson) {
         var res, fn, args;
+        AEF.callId = (AEF.callId || 0) + 1;   // invalida cachés de una llamada (roles)
         try {
             fn = AEF.actions[name];
             if (typeof fn !== "function") { AEF.fail("UNKNOWN_ACTION", { action: name }); }
@@ -201,7 +202,7 @@ $.global.AEF = {
                         for (j = 1; j <= comp.numLayers; j++) {
                             layer = comp.layer(j);
                             if (!AEF.isContentLayer(layer)) { continue; }
-                            if (roles === "all" || inList(roles, AEF.detectRole(layer.name))) { add(layer); found = true; }
+                            if (roles === "all" || inList(roles, AEF.layerRole(layer).role)) { add(layer); found = true; }
                         }
                     }
                 } else {
@@ -384,6 +385,7 @@ $.global.AEF = {
     }
 
     // Punto en el espacio de la capa -> espacio de su composición (2D, con padres, sin 3D).
+    AEF.toCompSpace = toCompSpace;
     function toCompSpace(layer, pt) {
         var l = layer, x = pt[0], y = pt[1], a, p, s, rz, rad, dx, dy, guard = 0;
         while (l && guard++ < 20) {
@@ -434,6 +436,22 @@ $.global.AEF = {
         maxX = Math.min(maxX, comp.width); maxY = Math.min(maxY, comp.height);
         if (!(maxX > minX && maxY > minY)) { return r; }
         return { left: minX, top: minY, width: maxX - minX, height: maxY - minY };
+    };
+
+    /*
+     * Metadatos del plugin en el comentario de la capa: "<texto del usuario> AEF{json}".
+     * El texto del usuario se conserva.
+     */
+    AEF.getMeta = function (layer) {
+        var m = /AEF(\{[\s\S]*\})\s*$/.exec(layer.comment || "");
+        if (!m) { return {}; }
+        try { return JSON.parse(m[1]) || {}; } catch (e) { return {}; }
+    };
+
+    AEF.setMeta = function (layer, meta) {
+        var base = String(layer.comment || "").replace(/\s*AEF\{[\s\S]*\}\s*$/, ""), k, empty = true;
+        for (k in meta) { if (AEF.own(meta, k) && meta[k] !== null && typeof meta[k] !== "undefined") { empty = false; } }
+        layer.comment = empty ? base : (base ? base + " " : "") + "AEF" + JSON.aefStringify(meta);
     };
 
     // Nombres de las capas que crea el plugin.
