@@ -100,6 +100,15 @@
         return "[" + out.join(", ") + "]";
     }
 
+    function rectList(rects, n) {
+        var out = [], i, r;
+        for (i = 0; i < n; i++) {
+            r = rects && rects[i];
+            out.push(r ? "[" + r.join(", ") + "]" : "0");
+        }
+        return "[" + out.join(", ") + "]";
+    }
+
     /* ---------- Expresiones del rig y de la c\u00E1mara ---------- */
 
     function rigPrelude(selfRef) {
@@ -133,11 +142,12 @@
             L.push("}");
         }
         if (cut) {
-            L.push("var N = " + quoteList(cut.names) + ", W = " + (cut.wide ? "true" : "false") + ", gC = " + q(gp(G_CUT)) + ";");
+            L.push("var N = " + quoteList(cut.names) + ", R = " + rectList(cut.rects, cut.names.length) + ", W = " + (cut.wide ? "true" : "false") + ", gC = " + q(gp(G_CUT)) + ";");
             L.push("var t0C = T0 + c(gC + \"Inicio\"), hC = Math.max(0.1, c(gC + " + q(P_HOLD) + ")), trC = Math.min(c(gC + " + q(P_TR) + "), hC), kC = c(gC + \"Acercamiento\") / 100;");
             L.push("function tg(j) {");
             L.push("  if (j < 0 || j >= N.length) { return [0, 0, 0]; }");
-            L.push("  var L = thisComp.layer(N[j]), r = L.sourceRectAtTime(time, false);");
+            // R[j]: contenido medido al aplicar (precomps); si no hay, el rect de la capa en vivo.
+            L.push("  var L = thisComp.layer(N[j]), r = R[j] ? { left: R[j][0], top: R[j][1], width: R[j][2], height: R[j][3] } : L.sourceRectAtTime(time, false);");
             L.push("  var w = L.toWorld([r.left + r.width / 2, r.top + r.height / 2]);");
             L.push("  var d = D * (r.height * Math.abs(L.scale[1]) / 100) / thisComp.height;");
             L.push("  return [w[0] - value[0], w[1] - value[1], (w.length > 2 ? w[2] : 0) + kC * (D - d) - value[2]];");
@@ -295,20 +305,28 @@
 
     // Cortes: la c\u00E1mara salta (o se desliza) a cada capa. o = { start, hold, transition, zoom, return_wide }
     AEF.applyCameraCut = function (comp, layers, o, warnings) {
-        var r = AEF.ensureRig(comp, warnings), names = [], seen = {}, i, n, state;
+        var r = AEF.ensureRig(comp, warnings), names = [], rects = [], seen = {}, i, n, state, l, cr;
         AEF.ensureContent3D(comp, r.rig, warnings);
         for (i = 0; i < layers.length; i++) {
-            n = layers[i].name;
+            l = layers[i];
+            n = l.name;
             if (seen[n]) { warnings.push({ layer: n, code: "DUPLICATE_NAME" }); continue; }
             seen[n] = true;
             names.push(n);
+            // Precomps: se encuadra lo que hay adentro, no el lienzo completo.
+            cr = null;
+            if (l.source && l.source instanceof CompItem) {
+                cr = AEF.contentRect(l, comp.time);
+                cr = [Math.round(cr.left), Math.round(cr.top), Math.max(1, Math.round(cr.width)), Math.max(1, Math.round(cr.height))];
+            }
+            rects.push(cr);
         }
         AEF.ensureSlider(r.rig, cn(G_CUT, "Inicio"), o.start - r.rig.startTime);
         AEF.ensureSlider(r.rig, cn(G_CUT, P_HOLD), o.hold);
         AEF.ensureSlider(r.rig, cn(G_CUT, P_TR), o.transition);
         AEF.ensureSlider(r.rig, cn(G_CUT, "Acercamiento"), o.zoom);
         state = AEF.rigState(r.rig);
-        state.cut = { names: names, wide: !!o.return_wide };
+        state.cut = { names: names, rects: rects, wide: !!o.return_wide };
         AEF.setRigState(r.rig, state);
         AEF.rebuildCamera(comp, warnings);
         return names;

@@ -321,6 +321,51 @@ test("Quitar cámara: borra rig y cámara, capas vuelven a 2D sin expresiones co
   assert.strictEqual(call("camera_remove").error.code, "NOTHING_TO_REMOVE");
 });
 
+test("Cortes en precomps de lienzo completo: encuadra el contenido de adentro, no el lienzo", () => {
+  // Como un PSD importado: la precomp mide lo mismo que el flyer y la foto está en una esquina.
+  const inner = makeComp({ width: 1080, height: 1350, names: [
+    ["foto", AVLayer, { position: [300, 400], rect: { left: 0, top: 0, width: 400, height: 500 } }],
+    ["guía", AVLayer, { position: [900, 1200] }],
+  ] });
+  inner._list[1].guideLayer = true;   // las guías no cuentan
+  const comp = makeComp({ names: [
+    ["[Artista]", AVLayer, { source: inner, rect: { left: 0, top: 0, width: 1080, height: 1350 } }],
+    ["[BACKGROUND]", AVLayer, { rect: { left: 0, top: 0, width: 1080, height: 1350 } }],
+  ] });
+  const { run } = makeContext({ comp });
+  const r = run([{ type: "camera_cut", target: "Artista", at: 1, params: { hold: 1, transition: 0, zoom: 100, return_wide: false } }]);
+  assert.ok(r.ok, JSON.stringify(r.error));
+  // Centro del contenido real: (300, 400) en la precomp = mismo punto en la comp.
+  // playhead del simulador = 2 s, at = +1 s -> el corte empieza en 3 s
+  const view = cameraView(comp, 3.5);
+  const s = view.project(M.layerProxy(comp, "[Artista]", 3.5).toWorld([300, 400]));
+  near(s.x, 540, 1e-6); near(s.y, 675, 1e-6);
+  near(500 * s.k, 1350, 1e-6, "la foto llena el alto");
+});
+
+test("Centrar una precomp usa su contenido real", () => {
+  const inner = makeComp({ names: [["x", AVLayer, { position: [200, 300], rect: { left: 0, top: 0, width: 200, height: 200 } }]] });
+  const comp = makeComp({ names: [["P", AVLayer, { source: inner, rect: { left: 0, top: 0, width: 1080, height: 1350 } }]] });
+  const { call } = makeContext({ comp });
+  comp._selected = ["P"];
+  assert.ok(call("tool_center").ok);
+  assert.deepStrictEqual(tp(comp._list[0], "ADBE Anchor Point").value, [200, 300, 0]);
+});
+
+test("Si AE rechaza una expresión, no se cae todo: avisa con capa y propiedad", () => {
+  const { comp, run } = flyer();
+  const op = tp(L(comp, "LUZ"), "ADBE Opacity");
+  let stored = "";
+  Object.defineProperty(op, "expression", {
+    get: () => stored,
+    set: (v) => { stored = v; if (v) throw new Error("Object of type Function found where a Number, Array, or Property is needed"); },
+  });
+  const r = run([{ type: "animate_in", target: ["LUZ", "[Artista]"], params: { preset: "fade" } }]);
+  assert.ok(r.ok, JSON.stringify(r.error));
+  assert.deepStrictEqual(r.data.results[0].warnings.map((w) => [w.layer, w.code, w.property]), [["LUZ", "EXPRESSION_ERROR", "Opacity"]]);
+  assert.ok(tp(L(comp, "[Artista]"), "ADBE Opacity").expression.startsWith("// [AEF]"), "la otra capa sí quedó");
+});
+
 /* ================= Tiempos ================= */
 
 test("set_timing: duración, alarga las capas que llegaban al final y área de trabajo", () => {

@@ -18,8 +18,9 @@ const HOST = path.join(EXT, "host");
 class Prop {
   constructor(name, matchName, value, parent) {
     this.name = name; this.matchName = matchName; this.value = value;
-    this.expression = ""; this.numKeys = 0; this._parent = parent;
+    this.expression = ""; this.numKeys = 0; this._parent = parent; this.expressionError = "";
   }
+  get expressionEnabled() { return this.expression !== ""; }
   // Los arrays que llegan del contexto ES3 son de otro realm: se copian a arrays normales.
   setValue(v) { this.value = Array.isArray(v) ? Array.from(v) : v; }
   propertyGroup() { return this._parent; }
@@ -83,6 +84,7 @@ class AVLayer {
     this.threeDLayer = false; this.nullLayer = !!opts.nullLayer; this.adjustmentLayer = false; this.guideLayer = false;
     this.hasVideo = true; this.enabled = true; this.locked = false; this._parent = null; this.comment = "";
     this.rect = opts.rect || { left: 0, top: 0, width: 400, height: 300 };
+    this.source = opts.source || null;   // CompItem si es una precomp
     const t = new Group("Transform", "ADBE Transform Group", this);
     const pos = opts.position || [comp.width / 2, comp.height / 2];
     t.add(new Prop("Anchor Point", "ADBE Anchor Point", [this.rect.left + this.rect.width / 2, this.rect.top + this.rect.height / 2, 0]));

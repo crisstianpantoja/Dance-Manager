@@ -8,7 +8,7 @@
  * Nota: los textos con tilde van como \uXXXX para no depender de la codificación del .jsx.
  */
 $.global.AEF = {
-    VERSION: "0.2.0",
+    VERSION: "0.2.1",
     config: { prefix: "FM" },
     actions: {}
 };
@@ -41,6 +41,7 @@ $.global.AEF = {
                     code: e.aefCode || "SCRIPT_ERROR",
                     message: String(e.message || e),
                     line: e.line || null,
+                    file: e.fileName ? String(e.fileName).replace(/^.*[\\\/]/, "") : null,
                     details: e.details || null
                 }
             };
@@ -341,9 +342,93 @@ $.global.AEF = {
             if (code !== "") { warnings.push({ layer: layerName, code: "EXPRESSION_CONFLICT", property: prop.name }); }
             return false;
         }
-        if (current === code) { return true; }
-        prop.expression = code;
+        if (current === code && (code === "" || prop.expressionEnabled)) { return true; }
+        // AE evalúa la expresión al escribirla y lanza un error si falla. No dejamos que una
+        // expresión rota tumbe toda la acción: se avisa con capa, propiedad y mensaje de AE, y la
+        // expresión queda escrita pero desactivada (en AE se ve la línea exacta del error).
+        try {
+            prop.expression = code;
+        } catch (e) {
+            warnings.push({ layer: layerName, code: "EXPRESSION_ERROR", property: prop.name, message: String(e.message || e) });
+            return false;
+        }
+        if (code !== "" && prop.expressionError) {
+            warnings.push({ layer: layerName, code: "EXPRESSION_ERROR", property: prop.name, message: String(prop.expressionError) });
+            return false;
+        }
         return true;
+    };
+
+    /*
+     * Rectángulo del contenido real de una capa, en su propio espacio.
+     * Para una precomp, sourceRectAtTime da el tamaño de toda la precomp (en flyers de PSD casi
+     * siempre el lienzo completo). Aquí se mide la unión de las capas visibles de adentro.
+     */
+    function rectCorners(r) {
+        return [[r.left, r.top], [r.left + r.width, r.top], [r.left + r.width, r.top + r.height], [r.left, r.top + r.height]];
+    }
+
+    function vec2(layer, matchName, sepPrefix) {
+        var pr = AEF.transformProp(layer, matchName), v;
+        if (!pr) { return null; }
+        if (sepPrefix && pr.dimensionsSeparated) {
+            return [AEF.transformProp(layer, sepPrefix + "_0").value, AEF.transformProp(layer, sepPrefix + "_1").value];
+        }
+        v = pr.value;
+        return typeof v === "number" ? [v, v] : [v[0], v[1]];
+    }
+
+    // Punto en el espacio de la capa -> espacio de su composición (2D, con padres, sin 3D).
+    function toCompSpace(layer, pt) {
+        var l = layer, x = pt[0], y = pt[1], a, p, s, rz, rad, dx, dy, guard = 0;
+        while (l && guard++ < 20) {
+            a = vec2(l, "ADBE Anchor Point") || [0, 0];
+            p = vec2(l, "ADBE Position", "ADBE Position") || [0, 0];
+            s = vec2(l, "ADBE Scale") || [100, 100];
+            rz = AEF.transformProp(l, "ADBE Rotate Z");
+            rad = (rz ? rz.value : 0) * Math.PI / 180;
+            dx = (x - a[0]) * s[0] / 100;
+            dy = (y - a[1]) * s[1] / 100;
+            x = p[0] + dx * Math.cos(rad) - dy * Math.sin(rad);
+            y = p[1] + dx * Math.sin(rad) + dy * Math.cos(rad);
+            l = l.parent;
+        }
+        return [x, y];
+    }
+
+    function isVisibleContent(l) {
+        if (!l.enabled || l.guideLayer || l.adjustmentLayer || l.nullLayer || !l.hasVideo) { return false; }
+        if (l instanceof CameraLayer || l instanceof LightLayer) { return false; }
+        var op = AEF.transformProp(l, "ADBE Opacity");
+        if (op && op.value === 0 && op.numKeys === 0 && !op.expressionEnabled) { return false; }
+        return true;
+    }
+
+    AEF.contentRect = function (layer, t, depth) {
+        var r = layer.sourceRectAtTime(t, false);
+        depth = depth || 0;
+        if (depth > 3 || !layer.source || !(layer.source instanceof CompItem)) { return r; }
+        var comp = layer.source, tt = t - layer.startTime, i, l, rr, cs, j, pt;
+        var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        try {
+            for (i = 1; i <= comp.numLayers; i++) {
+                l = comp.layer(i);
+                if (!isVisibleContent(l)) { continue; }
+                rr = AEF.contentRect(l, Math.min(Math.max(tt, l.inPoint), l.outPoint), depth + 1);
+                if (!rr || rr.width <= 0 || rr.height <= 0) { continue; }
+                cs = rectCorners(rr);
+                for (j = 0; j < 4; j++) {
+                    pt = toCompSpace(l, cs[j]);
+                    if (pt[0] < minX) { minX = pt[0]; } if (pt[0] > maxX) { maxX = pt[0]; }
+                    if (pt[1] < minY) { minY = pt[1]; } if (pt[1] > maxY) { maxY = pt[1]; }
+                }
+            }
+        } catch (e) { return r; }
+        // Lo que queda fuera del lienzo de la precomp no se ve.
+        minX = Math.max(minX, 0); minY = Math.max(minY, 0);
+        maxX = Math.min(maxX, comp.width); maxY = Math.min(maxY, comp.height);
+        if (!(maxX > minX && maxY > minY)) { return r; }
+        return { left: minX, top: minY, width: maxX - minX, height: maxY - minY };
     };
 
     // Nombres de las capas que crea el plugin.

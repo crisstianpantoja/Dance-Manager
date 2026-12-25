@@ -19,7 +19,7 @@ window.Errors = (function () {
     NOT_IMPLEMENTED: "Esas acciones llegan en una fase siguiente: {skipped}.",
     TOO_MANY_MOVES: "Hay demasiados movimientos de cámara en el rig. Quita algunos o usa Quitar cámara.",
     UNKNOWN_ACTION: "El motor no conoce la acción {action}. Ve a Ajustes → Recargar motor ExtendScript.",
-    SCRIPT_ERROR: "Error de ExtendScript{line}: {message}. Si quedó algo a medias, pulsa Ctrl+Z una vez."
+    SCRIPT_ERROR: "Error de ExtendScript{line}: {message}. Si quedó algo a medias, pulsa Ctrl+Z una vez. Mándale una captura de esto a soporte."
   };
 
   function missingText(list) {
@@ -38,12 +38,13 @@ window.Errors = (function () {
       .replace("{action}", d.action || "")
       .replace("{errors}", (d.errors || []).map(function (e) { return (e.field ? e.field + ": " : "") + e.message; }).join("; "))
       .replace("{skipped}", (d.skipped || []).map(function (s) { return s.label + " (Fase " + s.phase + ")"; }).join(", "))
-      .replace("{line}", err && err.line ? " (línea " + err.line + ")" : "")
+      .replace("{line}", err && err.line ? " (" + (err.file ? err.file + ", " : "") + "línea " + err.line + ")" : "")
       .replace("{message}", (err && err.message) || "desconocido");
   }
 
   var WARNINGS = {
     EXPRESSION_CONFLICT: "tiene una expresión propia en {property}: no la toqué",
+    EXPRESSION_ERROR: "la expresión de {property} falló en AE y quedó desactivada: {message}",
     NO_TRANSFORM: "omitida (cámara o luz)",
     NOT_CONTENT: "omitida (no es una capa de contenido)",
     AUTO_3D: "Pasé {count} capas a 3D para que la cámara tenga efecto (usa Parallax para darles profundidad)",
@@ -58,7 +59,7 @@ window.Errors = (function () {
 
   function warning(w) {
     var tpl = WARNINGS[w.code] || w.code;
-    var text = tpl.replace("{property}", w.property || "").replace("{count}", w.count || "");
+    var text = tpl.replace("{property}", w.property || "").replace("{count}", w.count || "").replace("{message}", w.message || "");
     return w.layer ? w.layer + " — " + text : text;
   }
 

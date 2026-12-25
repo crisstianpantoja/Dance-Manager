@@ -40,7 +40,7 @@
                 anchor = AEF.transformProp(l, "ADBE Anchor Point");
                 if (hasKeys(anchor) || positionHasKeys(l)) { warnings.push({ layer: l.name, code: "HAS_KEYFRAMES" }); continue; }
                 if (l.parent) { warnings.push({ layer: l.name, code: "PARENTED" }); }
-                r = l.sourceRectAtTime(comp.time, false);
+                r = AEF.contentRect(l, comp.time);   // en precomps: el contenido real
                 a = anchor.value;
                 anchor.setValue(a.length > 2 ? [r.left + r.width / 2, r.top + r.height / 2, a[2]] : [r.left + r.width / 2, r.top + r.height / 2]);
                 setPosition(l, [comp.width / 2, comp.height / 2]);
