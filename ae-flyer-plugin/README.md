@@ -49,6 +49,19 @@ ae-flyer-plugin/
 └─ docs/ARQUITECTURA.md       ← decisiones (CEP vs UXP) y límites de ExtendScript
 ```
 
+## Instalar como .zxp (recomendado)
+
+Cada cambio en la rama genera un `.zxp` firmado (certificado de prueba) en **GitHub → Releases** (`flyermotion-vX.Y.Z`).
+
+1. Cierra After Effects.
+2. Descarga `FlyerMotion-X.Y.Z.zxp` de Releases.
+3. En Windows, ejecuta `scripts\install-zxp.ps1`: quita la instalación de desarrollo e instala el `.zxp` con el instalador de Adobe (UPIA). Alternativa en Windows y Mac: **ZXP Installer** de aescripts (gratis), arrastrando el archivo.
+4. Abre After Effects: **Ventana → Extensiones → FlyerMotion**.
+
+Para actualizar, instala el `.zxp` nuevo encima. Para generarlo en tu PC: `scripts\build-zxp.ps1` (deja el archivo en `dist\`).
+
+Instalación `.zxp` y de desarrollo no deben convivir (mismo identificador): usa una u otra.
+
 ## Probar la Fase 1 en tu After Effects
 
 ### 1. Descarga el código

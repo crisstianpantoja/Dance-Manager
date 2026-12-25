@@ -1,0 +1,53 @@
+# Construye el .zxp de FlyerMotion (ae-flyer-plugin) en Windows y lo publica en Releases.
+name: FlyerMotion ZXP
+
+on:
+  push:
+    branches: [claude/kind-fermi-6a9dcd]
+    paths: ["ae-flyer-plugin/**", ".github/workflows/flyermotion-zxp.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pruebas del motor
+        working-directory: ae-flyer-plugin
+        run: npm test
+
+  zxp:
+    needs: pruebas
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir y firmar
+        shell: pwsh
+        run: ./ae-flyer-plugin/scripts/build-zxp.ps1
+      - name: Versión
+        id: v
+        shell: pwsh
+        run: |
+          [xml]$m = Get-Content ae-flyer-plugin/extension/CSXS/manifest.xml
+          "version=$($m.ExtensionManifest.ExtensionBundleVersion)" >> $env:GITHUB_OUTPUT
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: flyermotion-v${{ steps.v.outputs.version }}
+          name: FlyerMotion ${{ steps.v.outputs.version }} (prueba)
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: ae-flyer-plugin/dist/*.zxp
+          body: |
+            Versión de prueba de FlyerMotion para After Effects 2021 o superior (Windows y Mac).
+            Firmada con un certificado autofirmado de desarrollo.
+
+            **Instalar:** descarga el `.zxp` e instálalo con ZXP Installer (aescripts, gratis) o con el
+            instalador de Adobe (UPIA). Antes, quita la instalación de desarrollo (`scripts/uninstall-dev`).
+            Luego abre After Effects: Ventana > Extensiones > FlyerMotion.
